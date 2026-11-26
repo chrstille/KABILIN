@@ -9,9 +9,10 @@
     var lat = parseFloat(latIn.value), lng = parseFloat(lngIn.value);
     var has = !isNaN(lat) && !isNaN(lng);
     var map = L.map(el).setView(has ? [lat, lng] : [12.8797, 121.774], has ? 16 : 6);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors"
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+        subdomains: 'abcd',
+        maxZoom: 20
     }).addTo(map);
 
     var marker = null;

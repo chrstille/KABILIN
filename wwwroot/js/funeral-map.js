@@ -9,9 +9,10 @@
     try { homes = JSON.parse(dataEl.textContent) || []; } catch (e) { homes = []; }
 
     var map = L.map(el, { scrollWheelZoom: false }).setView([12.8797, 121.774], 6);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors"
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+        subdomains: 'abcd',
+        maxZoom: 20
     }).addTo(map);
 
     // Enable wheel zoom only after the map is focused, so page scrolling is not hijacked.
