@@ -25,7 +25,21 @@ namespace KABILIN.Services
                 logger.LogWarning("SeedAdmin is not configured; no administrator account was created.");
                 return;
             }
+                        var existingAdmin = await db.Users
+                .FirstOrDefaultAsync(u => u.EmailAddress == email);
 
+            if (existingAdmin != null && existingAdmin.Role == AppRoles.Admin)
+            {
+                existingAdmin.PasswordHash = hasher.HashPassword(existingAdmin, password);
+                existingAdmin.IsActive = true;
+                existingAdmin.MustChangePassword = true;
+
+                await db.SaveChangesAsync();
+
+                logger.LogWarning("Updated the existing administrator password.");
+                return;
+            }
+            
             if (await db.Users.AnyAsync(u => u.EmailAddress == email)) return;
 
             var admin = new User
