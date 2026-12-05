@@ -6,7 +6,7 @@
     var maxCat = Math.Max(1, Model.CategoryDistribution.Max(c => (int?)c.Count) ?? 1);
 }
 <div class="page-header">
-    <div><h1>Dashboard</h1><p>An overview of families, requests and funeral homes across KABILIN.</p></div>
+    <div><h1>Admin Dashboard</h1><p>An overview of families, requests and funeral homes across KABILIN.</p></div>
     <div class="actions"><a class="btn btn-primary" asp-controller="AdminRequests" asp-action="Index">@Html.Icon("file-text") Manage requests</a></div>
 </div>
 
@@ -84,9 +84,8 @@
     </div>
 </div>
 
-<div class="split">
-    <div class="card">
-        <div class="card-header"><h3>@Html.Icon("files") Recent requests</h3><a class="support" asp-controller="AdminRequests" asp-action="Index">View all</a></div>
+<div class="card">
+    <div class="card-header"><h3>@Html.Icon("files") Recent requests</h3><a class="support" asp-controller="AdminRequests" asp-action="Index">View all</a></div>
         @if (Model.RecentRequests.Count == 0)
         {
             <div class="empty"><span class="empty-icon">@Html.Icon("files", "icon-lg")</span><h3>No requests yet</h3><p>Requests submitted by families will appear here.</p></div>
@@ -111,21 +110,3 @@
             </div>
         }
     </div>
-    <div class="card">
-        <div class="card-header"><h3>@Html.Icon("history") Recent activity</h3><a class="support" asp-controller="AdminActivity" asp-action="Index">View all</a></div>
-        <div class="card-body">
-            @if (Model.RecentActivities.Count == 0) { <p class="muted">No activity recorded yet.</p> }
-            else
-            {
-                <ul class="timeline">
-                @foreach (var a in Model.RecentActivities)
-                {
-                    <li><span class="pip"></span><div class="t-title">@a.Action</div>
-                        <div class="t-meta">@a.UserName &middot; @Ph.Ago(a.CreatedAt)</div>
-                        <div class="t-text">@a.Description</div></li>
-                }
-                </ul>
-            }
-        </div>
-    </div>
-</div>

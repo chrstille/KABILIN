@@ -1,44 +1,87 @@
-/* Admin map picker: click or drag to set the funeral home's latitude/longitude. */
+/*
+ * Admin location picker for the Add / Edit funeral home form.
+ * Click the map to place the marker, drag it to adjust, or type the coordinates.
+ */
 (function () {
     "use strict";
+
     var el = document.getElementById("pickerMap");
     var latIn = document.getElementById("Latitude");
     var lngIn = document.getElementById("Longitude");
-    if (!el || !latIn || !lngIn || typeof L === "undefined") return;
+    var clearBtn = document.getElementById("clearCoords");
+    if (!el || !latIn || !lngIn || !window.KabilinMap) return;
 
-    var lat = parseFloat(latIn.value), lng = parseFloat(lngIn.value);
-    var has = !isNaN(lat) && !isNaN(lng);
-    var map = L.map(el).setView(has ? [lat, lng] : [12.8797, 121.774], has ? 16 : 6);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-        subdomains: 'abcd',
-        maxZoom: 20
-    }).addTo(map);
+    function readInputs() {
+        var lat = parseFloat(latIn.value);
+        var lng = parseFloat(lngIn.value);
+        return KabilinMap.isValidLatLng(lat, lng) ? { lat: lat, lng: lng } : null;
+    }
+
+    var start = readInputs();
+    var map = KabilinMap.createMap(el, {
+        center: start ? [start.lat, start.lng] : KabilinMap.PH_CENTER,
+        zoom: start ? 15 : KabilinMap.PH_ZOOM,
+        scrollWheelZoom: true
+    });
+    if (!map) return;
 
     var marker = null;
-    function place(latlng, fly) {
-        if (!marker) {
-            marker = L.marker(latlng, { draggable: true }).addTo(map);
-            marker.on("dragend", function () { write(marker.getLatLng()); });
-        } else marker.setLatLng(latlng);
-        if (fly) map.setView(latlng, Math.max(map.getZoom(), 16));
-    }
-    function write(ll) {
-        latIn.value = ll.lat.toFixed(6);
-        lngIn.value = ll.lng.toFixed(6);
-    }
-    if (has) place([lat, lng], false);
 
-    map.on("click", function (e) { place(e.latlng, false); write(e.latlng); });
-    function fromInputs() {
-        var a = parseFloat(latIn.value), b = parseFloat(lngIn.value);
-        if (!isNaN(a) && !isNaN(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180) place([a, b], true);
+    function writeCoordinates(point) {
+        // Normalise longitude in case the map was panned across the date line.
+        var lng = ((point.lng + 540) % 360) - 180;
+        latIn.value = point.lat.toFixed(6);
+        lngIn.value = lng.toFixed(6);
+        // Let the form validation (if loaded) re-check the fields.
+        latIn.dispatchEvent(new Event("input", { bubbles: true }));
+        lngIn.dispatchEvent(new Event("input", { bubbles: true }));
     }
-    latIn.addEventListener("change", fromInputs);
-    lngIn.addEventListener("change", fromInputs);
-    document.getElementById("clearCoords").addEventListener("click", function () {
-        latIn.value = ""; lngIn.value = "";
-        if (marker) { map.removeLayer(marker); marker = null; }
+
+    function placeMarker(point) {
+        if (!marker) {
+            marker = L.marker(point, { draggable: true, title: "Funeral home location" }).addTo(map);
+            marker.on("dragend", function () { writeCoordinates(marker.getLatLng()); });
+        } else {
+            marker.setLatLng(point);
+        }
+    }
+
+    function removeMarker() {
+        if (marker) {
+            map.removeLayer(marker);
+            marker = null;
+        }
+    }
+
+    if (start) placeMarker([start.lat, start.lng]);
+
+    map.on("click", function (event) {
+        placeMarker(event.latlng);
+        writeCoordinates(event.latlng);
     });
-    setTimeout(function () { map.invalidateSize(); }, 150);
+
+    // Typing coordinates moves the marker; emptying both fields removes it.
+    function syncFromInputs() {
+        var both = readInputs();
+        if (both) {
+            placeMarker([both.lat, both.lng]);
+            map.setView([both.lat, both.lng], Math.max(map.getZoom(), 15));
+        } else if (latIn.value.trim() === "" && lngIn.value.trim() === "") {
+            removeMarker();
+        }
+    }
+    latIn.addEventListener("change", syncFromInputs);
+    lngIn.addEventListener("change", syncFromInputs);
+
+    if (clearBtn) {
+        clearBtn.addEventListener("click", function () {
+            latIn.value = "";
+            lngIn.value = "";
+            removeMarker();
+            map.setView(KabilinMap.PH_CENTER, KabilinMap.PH_ZOOM);
+            latIn.dispatchEvent(new Event("input", { bubbles: true }));
+            lngIn.dispatchEvent(new Event("input", { bubbles: true }));
+            latIn.focus();
+        });
+    }
 })();

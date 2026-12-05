@@ -6,18 +6,11 @@
     var city = ViewData["City"] as string;
     var cities = (List<string>)ViewData["Cities"]!;
     var totalActive = (int)ViewData["TotalActive"]!;
-    var mapData = Model.Where(h => h.HasCoordinates).Select(h => new
-    {
-        id = h.FuneralID, name = h.FuneralName, address = h.Location, contact = h.ContactNum,
-        lat = h.Latitude, lng = h.Longitude,
-        url = Url.Action("Details", "FuneralHomes", new { id = h.FuneralID })
-    });
 }
-@section Styles { <link rel="stylesheet" href="~/lib/leaflet/leaflet.css" /> }
 
 <div class="page-header">
     <div>
-        <h1>Funeral homes</h1>
+        <h1>Funeral Homes</h1>
         <p>Browse funeral homes and contact them directly. KABILIN is a directory only; it does not handle bookings or payments.</p>
     </div>
 </div>
@@ -59,35 +52,46 @@
 }
 else
 {
-    <div class="directory">
-        <div class="stack">
-            <p class="support">@Model.Count funeral home@(Model.Count == 1 ? "" : "s")</p>
-            @foreach (var h in Model)
-            {
-                <article class="home-card" id="home-@h.FuneralID">
-                    <h3><a asp-action="Details" asp-route-id="@h.FuneralID">@h.FuneralName</a></h3>
-                    <div class="meta-line">@Html.Icon("map-pin")<span class="v">@h.Location</span></div>
-                    <div class="meta-line">@Html.Icon("phone")<a href="tel:@h.ContactNum">@h.ContactNum</a></div>
-                    @if (h.ServiceList.Any())
+    <p class="support mb-16" role="status">@Model.Count funeral home@(Model.Count == 1 ? "" : "s")</p>
+    <div class="home-grid">
+        @foreach (var h in Model)
+        {
+            var services = h.ServiceList.ToList();
+            <article class="home-card" id="home-@h.FuneralID" aria-labelledby="home-name-@h.FuneralID">
+                <header class="home-card-head">
+                    <h2 class="home-name" id="home-name-@h.FuneralID"><a asp-action="Details" asp-route-id="@h.FuneralID">@h.FuneralName</a></h2>
+                    @if (!string.IsNullOrWhiteSpace(h.City))
                     {
-                        <div class="tags">@foreach (var s in h.ServiceList.Take(5)) { <span class="tag">@s</span> }</div>
+                        <p class="home-city">@Html.Icon("map-pin", "icon-sm")<span>@h.City</span></p>
                     }
-                    <div class="row mt-16">
-                        <a class="btn btn-secondary btn-sm" asp-action="Details" asp-route-id="@h.FuneralID">View details</a>
-                        @if (h.HasCoordinates) { <button type="button" class="btn btn-ghost btn-sm" data-focus-home="@h.FuneralID">@Html.Icon("map", "icon-sm") Show on map</button> }
+                </header>
+                <dl class="home-facts">
+                    <div class="home-fact">
+                        <dt>@Html.Icon("map-pin", "icon-sm") Address</dt>
+                        <dd>@h.Location</dd>
                     </div>
-                </article>
-            }
-        </div>
-        <div class="map-panel">
-            <div id="funeralMap" class="map" role="region" aria-label="Map of funeral homes"></div>
-            @if (!mapData.Any()) { <p class="support mt-8">None of these listings have a map location yet.</p> }
-        </div>
+                    <div class="home-fact">
+                        <dt>@Html.Icon("phone", "icon-sm") Contact</dt>
+                        <dd><a href="tel:@h.ContactNum">@h.ContactNum</a></dd>
+                    </div>
+                    <div class="home-fact">
+                        <dt>@Html.Icon("list-checks", "icon-sm") Services</dt>
+                        <dd>
+                            @if (services.Count > 0)
+                            {
+                                <span class="tags" style="margin-top:0">
+                                    @foreach (var s in services.Take(4)) { <span class="tag">@s</span> }
+                                    @if (services.Count > 4) { <span class="tag tag-more">+@(services.Count - 4) more</span> }
+                                </span>
+                            }
+                            else { <span class="muted">Not listed yet</span> }
+                        </dd>
+                    </div>
+                </dl>
+                <footer class="home-card-foot">
+                    <a class="btn btn-primary btn-sm" asp-action="Details" asp-route-id="@h.FuneralID" aria-label="View details for @h.FuneralName">View details @Html.Icon("chevron-right", "icon-sm")</a>
+                </footer>
+            </article>
+        }
     </div>
-}
-
-@section Scripts {
-    <script type="application/json" id="funeral-data">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(mapData))</script>
-    <script src="~/lib/leaflet/leaflet.js"></script>
-    <script src="~/js/funeral-map.js" asp-append-version="true"></script>
 }

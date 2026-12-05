@@ -44,9 +44,15 @@ namespace KABILIN.Models
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+        public List<FuneralHomeImage> Images { get; set; } = new();
+
         public IEnumerable<string> ServiceList =>
             (Services ?? string.Empty)
                 .Split(new[] { '\n', '\r', ',' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        /// <summary>Pictures in display order (the first one is featured).</summary>
+        public IEnumerable<FuneralHomeImage> OrderedImages =>
+            Images.OrderBy(i => i.SortOrder).ThenBy(i => i.ImageID);
 
         public bool HasCoordinates => Latitude.HasValue && Longitude.HasValue;
     }

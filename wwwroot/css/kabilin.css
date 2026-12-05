@@ -138,9 +138,13 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 
 .content { width: 100%; max-width: 1180px; margin: 0 auto; padding: 28px 32px 48px; flex: 1; }
 
-.page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
-.page-header p { color: var(--muted); margin-top: 4px; max-width: 62ch; }
-.page-header .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.page-header { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+.page-header > div:first-child { min-width: 0; flex: 1 1 320px; }
+.page-header h1 { overflow-wrap: anywhere; }
+.page-header p { color: var(--muted); font-size: var(--fs-body); margin-top: 4px; max-width: 68ch; }
+.page-header .actions { display: flex; gap: 8px; flex-wrap: wrap; flex: none; }
+.page-header p.profile-city { display: flex; align-items: center; gap: 6px; margin-top: 6px; color: var(--brand); font-size: var(--fs-card); font-weight: 600; }
+.page-header p.profile-city .icon { color: var(--sage); }
 .breadcrumb { font-size: var(--fs-support); color: var(--muted); margin-bottom: 8px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .breadcrumb a { color: var(--muted); }
 .breadcrumb a:hover { color: var(--brand); }
@@ -392,18 +396,64 @@ details.inline-form[open] > summary { margin-bottom: 8px; }
 .bar-fill { height: 100%; border-radius: 5px; background: var(--brand); transition: width 400ms ease; }
 
 /* ---------- Funeral homes ---------- */
-.directory { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 16px; align-items: start; }
-.map-panel { position: sticky; top: 16px; }
-.map { width: 100%; height: 520px; border-radius: var(--radius); border: 1px solid var(--border); z-index: 1; background: var(--sage-wash); }
-.map-sm { height: 300px; }
-.home-card { padding: 16px 18px; border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); transition: border-color var(--ease); }
-.home-card:hover { border-color: var(--sage-light); }
-.home-card h3 { margin-bottom: 6px; }
-.meta-line { display: flex; gap: 8px; align-items: flex-start; font-size: var(--fs-support); color: var(--muted); margin-top: 4px; }
-.meta-line .icon { margin-top: 2px; color: var(--sage); width: 15px; height: 15px; }
-.meta-line a, .meta-line span.v { color: var(--text); }
+.home-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: stretch; }
+.home-card { display: flex; flex-direction: column; min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; transition: border-color var(--ease), box-shadow var(--ease); }
+.home-card:hover, .home-card:focus-within { border-color: var(--sage-light); box-shadow: var(--shadow-pop); }
+.home-card-head { padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.home-name { font-size: 18px; line-height: 1.3; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
+.home-name a { color: var(--text); }
+.home-name a:hover { color: var(--brand); text-decoration: none; }
+.home-city { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 0; padding: 3px 10px 3px 8px; border-radius: 999px; background: var(--sage-tint); color: var(--brand-active); font-size: var(--fs-support); font-weight: 600; max-width: 100%; }
+.home-city span { overflow-wrap: anywhere; }
+.home-city .icon { color: var(--brand); }
+.home-facts { display: grid; gap: 14px; margin: 16px 0 0; }
+.home-fact { min-width: 0; }
+.home-fact dt { display: flex; align-items: center; gap: 6px; font-size: var(--fs-small); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+.home-fact dt .icon { color: var(--sage); }
+.home-fact dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
+.home-fact dd a { font-weight: 500; }
+.home-card-foot { margin-top: auto; padding-top: 18px; }
+.home-card-foot .btn { width: 100%; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.tag { padding: 3px 10px; border-radius: 999px; background: var(--sage-wash); border: 1px solid var(--border); font-size: var(--fs-small); color: var(--brand-active); }
+.tag { padding: 3px 10px; border-radius: 999px; background: var(--sage-wash); border: 1px solid var(--border); font-size: var(--fs-small); color: var(--brand-active); overflow-wrap: anywhere; }
+.tag-more { background: transparent; border-style: dashed; color: var(--muted); }
+.prose { line-height: 1.65; white-space: pre-line; overflow-wrap: anywhere; }
+
+/* ---------- Funeral home gallery (pictures keep their natural proportions) ---------- */
+.gallery { list-style: none; margin: 0; padding: 0; column-gap: 14px; column-count: 3; }
+.gallery-1 { column-count: 1; max-width: 640px; }
+.gallery-2 { column-count: 2; }
+.gallery-item { break-inside: avoid; margin: 0 0 14px; }
+.gallery-btn { display: block; width: 100%; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--sage-wash); overflow: hidden; cursor: zoom-in; transition: border-color var(--ease), box-shadow var(--ease); }
+.gallery-btn:hover { border-color: var(--sage-light); box-shadow: var(--shadow-pop); }
+.gallery img, .gallery-fig img { display: block; width: 100%; height: auto; border-radius: 0; }
+.gallery-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 28px 16px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); background: var(--sage-wash); color: var(--muted); }
+.gallery-empty .empty-icon { width: 48px; height: 48px; border-radius: 50%; background: var(--surface); color: var(--sage); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 6px; }
+.gallery-empty .strong { color: var(--text); }
+.gallery-admin { column-count: 3; }
+.gallery-fig { margin: 0; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; background: var(--surface); }
+.gallery-fig figcaption { padding: 10px 12px 12px; border-top: 1px solid var(--border); }
+.gallery-name { font-size: var(--fs-small); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 8px; }
+.gallery-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.gallery-actions form { margin: 0; }
+
+.lightbox { border: 0; padding: 0; border-radius: var(--radius); box-shadow: var(--shadow-pop); width: min(960px, calc(100vw - 24px)); max-height: calc(100vh - 24px); background: var(--surface); color: var(--text); overflow: hidden; }
+.lightbox[open] { display: flex; flex-direction: column; }
+.lightbox::backdrop { background: rgba(31, 45, 39, .7); }
+.lightbox-bar, .lightbox-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; flex: none; }
+.lightbox-count { font-size: var(--fs-support); color: var(--muted); }
+.lightbox-stage { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; background: var(--sage-wash); padding: 8px; }
+.lightbox-stage img { display: block; width: auto; height: auto; max-width: 100%; max-height: calc(100vh - 160px); object-fit: contain; }
+
+/* ---------- Maps (Leaflet) ---------- */
+.map { position: relative; width: 100%; height: 360px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--sage-wash); overflow: hidden; isolation: isolate; z-index: 0; }
+.map[hidden] { display: none; }
+.map-sm { height: 300px; }
+.map.map-unavailable { display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; }
+.map-message { color: var(--muted); font-size: var(--fs-support); }
+/* The global "img { max-width: 100% }" rule must never shrink or stretch Leaflet's tiles and markers. */
+.map .leaflet-tile-pane img, .map .leaflet-marker-pane img, .map .leaflet-shadow-pane img, .map .leaflet-tile { max-width: none !important; max-height: none !important; }
+.map.leaflet-container { font-family: inherit; }
 .leaflet-popup-content { font-family: inherit; font-size: 13px; line-height: 1.45; margin: 12px 14px; }
 .leaflet-popup-content strong { display: block; font-size: 14px; margin-bottom: 4px; }
 
@@ -434,9 +484,9 @@ dialog.dialog[open] { animation: toast-in 200ms ease; }
 @media (max-width: 1100px) {
     .grid-5, .grid-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .split, .directory { grid-template-columns: 1fr; }
-    .map-panel { position: static; order: -1; }
-    .map { height: 340px; }
+    .split { grid-template-columns: 1fr; }
+    .gallery, .gallery-admin { column-count: 2; }
+    .gallery-1 { column-count: 1; }
 }
 @media (max-width: 900px) {
     .app { grid-template-columns: 1fr; }
@@ -458,7 +508,11 @@ dialog.dialog[open] { animation: toast-in 200ms ease; }
     .stat { padding: 14px; }
     .auth-card { padding: 22px 18px; }
     h1 { font-size: 22px; }
+    .page-header .actions { width: 100%; }
     .page-header .actions .btn { flex: 1; }
+    .gallery, .gallery-admin, .gallery-2 { column-count: 1; }
+    .map, .map-sm { height: 260px; }
+    .home-card { padding: 16px; }
     /* Tables become stacked cards on phones */
     .table.responsive thead { display: none; }
     .table.responsive, .table.responsive tbody, .table.responsive tr, .table.responsive td { display: block; width: 100%; }

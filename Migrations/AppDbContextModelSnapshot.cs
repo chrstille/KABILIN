@@ -466,6 +466,50 @@ namespace KABILIN.Migrations
                     b.ToTable("FuneralHomes");
                 });
 
+            modelBuilder.Entity("KABILIN.Models.FuneralHomeImage", b =>
+                {
+                    b.Property<int>("ImageID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ImageID"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("FuneralHomeFuneralID")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("FuneralID")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("StoredFileName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.HasKey("ImageID");
+
+                    b.HasIndex("FuneralHomeFuneralID");
+
+                    b.HasIndex("FuneralID", "SortOrder");
+
+                    b.ToTable("FuneralHomeImages");
+                });
+
             modelBuilder.Entity("KABILIN.Models.Notification", b =>
                 {
                     b.Property<int>("NotificationID")
@@ -907,6 +951,21 @@ namespace KABILIN.Migrations
                     b.Navigation("Type");
                 });
 
+            modelBuilder.Entity("KABILIN.Models.FuneralHomeImage", b =>
+                {
+                    b.HasOne("KABILIN.Models.FuneralHome", null)
+                        .WithMany("OrderedImages")
+                        .HasForeignKey("FuneralHomeFuneralID");
+
+                    b.HasOne("KABILIN.Models.FuneralHome", "FuneralHome")
+                        .WithMany("Images")
+                        .HasForeignKey("FuneralID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("FuneralHome");
+                });
+
             modelBuilder.Entity("KABILIN.Models.Notification", b =>
                 {
                     b.HasOne("KABILIN.Models.DocumentRequest", null)
@@ -1003,6 +1062,13 @@ namespace KABILIN.Migrations
                     b.Navigation("Documents");
 
                     b.Navigation("Histories");
+                });
+
+            modelBuilder.Entity("KABILIN.Models.FuneralHome", b =>
+                {
+                    b.Navigation("Images");
+
+                    b.Navigation("OrderedImages");
                 });
 
             modelBuilder.Entity("KABILIN.Models.RequestType", b =>

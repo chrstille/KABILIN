@@ -1,11 +1,11 @@
 @model RequirementFormViewModel
 @{
     var editing = Model.RequirementID > 0;
-    ViewData["Title"] = editing ? "Edit requirement" : "Add requirement"; ViewData["Nav"] = "settings";
+    ViewData["Title"] = editing ? "Edit Document Requirement" : "Add Document Requirement"; ViewData["Nav"] = "settings";
     var types = (List<RequestType>)ViewData["Types"]!;
 }
 <div class="breadcrumb"><a asp-action="Index">Settings</a> @Html.Icon("chevron-right", "icon-sm") <a asp-action="Requirements">Document requirements</a> @Html.Icon("chevron-right", "icon-sm") <span>@(editing ? "Edit" : "Add")</span></div>
-<div class="page-header"><h1>@(editing ? "Edit requirement" : "Add requirement")</h1></div>
+<div class="page-header"><div><h1>@(editing ? "Edit Document Requirement" : "Add Document Requirement")</h1><p>Choose which request type this document belongs to and whether families must provide it.</p></div></div>
 <div class="card" style="max-width:720px"><div class="card-body">
     <form method="post" novalidate>
         <div class="stack">

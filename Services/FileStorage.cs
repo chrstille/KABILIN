@@ -3,6 +3,8 @@ namespace KABILIN.Services
     public interface IFileStorage
     {
         Task<(bool Ok, string? Error, string? StoredName)> SaveAsync(IFormFile file);
+        /// <summary>Saves a picture (JPG, PNG or WebP only, up to 5 MB).</summary>
+        Task<(bool Ok, string? Error, string? StoredName)> SaveImageAsync(IFormFile file);
         Stream? Open(string storedName);
         void Delete(string storedName);
     }
@@ -24,7 +26,16 @@ namespace KABILIN.Services
             Directory.CreateDirectory(_root);
         }
 
-        public async Task<(bool Ok, string? Error, string? StoredName)> SaveAsync(IFormFile file)
+        public static readonly string[] AllowedImageExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
+
+        public Task<(bool Ok, string? Error, string? StoredName)> SaveAsync(IFormFile file) =>
+            SaveCoreAsync(file, AllowedExtensions, "Please upload a PDF, JPG or PNG.");
+
+        public Task<(bool Ok, string? Error, string? StoredName)> SaveImageAsync(IFormFile file) =>
+            SaveCoreAsync(file, AllowedImageExtensions, "Please upload a JPG, PNG or WebP picture.");
+
+        private async Task<(bool Ok, string? Error, string? StoredName)> SaveCoreAsync(
+            IFormFile file, string[] allowed, string typeHint)
         {
             var name = Path.GetFileName(file.FileName);
             if (file.Length == 0)
@@ -33,11 +44,11 @@ namespace KABILIN.Services
                 return (false, $"\"{name}\" is larger than 5 MB.", null);
 
             var ext = Path.GetExtension(name).ToLowerInvariant();
-            if (!AllowedExtensions.Contains(ext))
-                return (false, $"\"{name}\" is not a supported file type. Please upload a PDF, JPG or PNG.", null);
+            if (!allowed.Contains(ext))
+                return (false, $"\"{name}\" is not a supported file type. {typeHint}", null);
 
             // Check the real file signature, not just the extension.
-            var header = new byte[8];
+            var header = new byte[12];
             await using (var probe = file.OpenReadStream())
             {
                 var read = await probe.ReadAsync(header.AsMemory(0, header.Length));
@@ -75,6 +86,8 @@ namespace KABILIN.Services
             ".pdf" => h[0] == 0x25 && h[1] == 0x50 && h[2] == 0x44 && h[3] == 0x46,
             ".jpg" or ".jpeg" => h[0] == 0xFF && h[1] == 0xD8 && h[2] == 0xFF,
             ".png" => h[0] == 0x89 && h[1] == 0x50 && h[2] == 0x4E && h[3] == 0x47,
+            ".webp" => h[0] == 0x52 && h[1] == 0x49 && h[2] == 0x46 && h[3] == 0x46
+                       && h[8] == 0x57 && h[9] == 0x45 && h[10] == 0x42 && h[11] == 0x50,
             _ => false
         };
 
@@ -83,6 +96,7 @@ namespace KABILIN.Services
             {
                 ".pdf" => "application/pdf",
                 ".png" => "image/png",
+                ".webp" => "image/webp",
                 _ => "image/jpeg"
             };
     }

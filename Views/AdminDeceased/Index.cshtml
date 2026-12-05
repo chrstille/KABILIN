@@ -4,7 +4,7 @@
     var q = ViewData["Query"] as string; var year = ViewData["Year"] as int?; var has = ViewData["HasRequests"] as bool?;
     var years = (List<int>)ViewData["Years"]!;
 }
-<div class="page-header"><div><h1>Deceased records</h1><p>Read-only view of the records registered by families.</p></div></div>
+<div class="page-header"><div><h1>Deceased Records</h1><p>A read-only view of the records registered by families.</p></div></div>
 <div class="card">
     <form method="get" class="toolbar">
         <div class="field grow"><label class="label" for="q">Search</label><div class="search-input">@Html.Icon("search")<input id="q" name="q" value="@q" class="input" placeholder="Deceased or family name" /></div></div>

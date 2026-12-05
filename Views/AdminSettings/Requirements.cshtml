@@ -1,11 +1,11 @@
 @model List<DocumentRequirement>
 @{
-    ViewData["Title"] = "Document requirements"; ViewData["Nav"] = "settings";
+    ViewData["Title"] = "Document Requirements"; ViewData["Nav"] = "settings";
     var types = (List<RequestType>)ViewData["Types"]!;
 }
 <div class="breadcrumb"><a asp-action="Index">Settings</a> @Html.Icon("chevron-right", "icon-sm") <span>Document requirements</span></div>
 <div class="page-header">
-    <div><h1>Document requirements</h1><p>Disabled requirements no longer appear on new requests. Existing uploads are kept.</p></div>
+    <div><h1>Document Requirements</h1><p>Disabled requirements no longer appear on new requests. Existing uploads are kept.</p></div>
     <div class="actions"><a class="btn btn-primary" asp-action="RequirementCreate">@Html.Icon("plus") Add requirement</a></div>
 </div>
 <div class="stack">

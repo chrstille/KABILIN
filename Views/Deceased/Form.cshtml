@@ -1,13 +1,13 @@
 @model DeceasedFormViewModel
 @{
     var editing = Model.DeceasedID > 0;
-    ViewData["Title"] = editing ? "Edit record" : "Add deceased record";
+    ViewData["Title"] = editing ? "Edit Deceased Record" : "Add Deceased Record";
     ViewData["Nav"] = "deceased";
 }
 <div class="breadcrumb"><a asp-action="Index">Deceased records</a> @Html.Icon("chevron-right", "icon-sm") <span>@(editing ? "Edit" : "Add")</span></div>
 <div class="page-header">
     <div>
-        <h1>@(editing ? "Edit record" : "Add a deceased record")</h1>
+        <h1>@(editing ? "Edit Deceased Record" : "Add Deceased Record")</h1>
         <p>These details are used when processing your document requests, so please make sure they are accurate.</p>
     </div>
 </div>

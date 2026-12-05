@@ -1,13 +1,13 @@
 @model FuneralHomeFormViewModel
 @{
     var editing = Model.FuneralID > 0;
-    ViewData["Title"] = editing ? "Edit funeral home" : "Add funeral home"; ViewData["Nav"] = "funeral";
+    ViewData["Title"] = editing ? "Edit Funeral Home" : "Add Funeral Home"; ViewData["Nav"] = "funeral";
 }
-@section Styles { <link rel="stylesheet" href="~/lib/leaflet/leaflet.css" /> }
-<div class="breadcrumb"><a asp-action="Index">Funeral homes</a> @Html.Icon("chevron-right", "icon-sm") <span>@(editing ? "Edit" : "Add")</span></div>
-<div class="page-header"><div><h1>@(editing ? "Edit funeral home" : "Add funeral home")</h1><p>Use real, verified details. Families will contact the funeral home using this information.</p></div></div>
 
-<form method="post" novalidate>
+<div class="breadcrumb"><a asp-action="Index">Funeral Homes</a> @Html.Icon("chevron-right", "icon-sm") <span>@(editing ? "Edit" : "Add")</span></div>
+<div class="page-header"><div><h1>@(editing ? "Edit Funeral Home" : "Add Funeral Home")</h1><p>Use real, verified details. Families will contact the funeral home using this information.</p></div></div>
+
+<form method="post" enctype="multipart/form-data" novalidate>
     <div asp-validation-summary="ModelOnly" class="alert alert-error mb-16"></div>
     <div class="grid grid-2" style="align-items:start">
         <div class="stack">
@@ -21,21 +21,33 @@
                 <div class="field full"><label asp-for="Description" class="label">About <span class="opt">(optional)</span></label><textarea asp-for="Description" class="textarea"></textarea></div>
                 <div class="field full"><label class="check"><input asp-for="IsActive" type="checkbox" /><span>Visible to families</span></label></div>
             </div></div></div>
+            <div class="card"><div class="card-header"><h3>@Html.Icon("images") Pictures</h3></div><div class="card-body">
+                <div class="field">
+                    <label asp-for="Photos" class="label">Add pictures <span class="opt">(optional)</span></label>
+                    <input asp-for="Photos" type="file" class="file-input" multiple accept="image/jpeg,image/png,image/webp" />
+                    <span class="hint">JPG, PNG or WebP, up to 5 MB each, up to 8 at a time. Pictures keep their original proportions.</span>
+                    <span asp-validation-for="Photos" class="field-error"></span>
+                </div>
+                @if (editing) { <p class="support mt-16">To remove pictures or change the featured one, open the <a asp-action="Details" asp-route-id="@Model.FuneralID">funeral home details</a>.</p> }
+            </div></div>
         </div>
         <div class="card"><div class="card-header"><h3>@Html.Icon("map-pin") Map location</h3></div><div class="card-body">
             <p class="support mb-16">Click the map to place the marker, drag it to adjust, or type the coordinates. Leave both empty if unknown.</p>
-            <div id="pickerMap" class="map map-sm mb-16" role="application" aria-label="Pick a location on the map"></div>
+            <div id="pickerMap" class="map map-sm mb-16" role="application" aria-label="Map for picking the funeral home location. Click to place the marker, or use the latitude and longitude fields."></div>
             <div class="form-grid">
                 <div class="field"><label asp-for="Latitude" class="label">Latitude</label><input asp-for="Latitude" class="input" type="number" step="any" inputmode="decimal" /><span asp-validation-for="Latitude" class="field-error"></span></div>
                 <div class="field"><label asp-for="Longitude" class="label">Longitude</label><input asp-for="Longitude" class="input" type="number" step="any" inputmode="decimal" /><span asp-validation-for="Longitude" class="field-error"></span></div>
             </div>
-            <div class="mt-16"><button type="button" class="btn btn-ghost btn-sm" id="clearCoords">Clear location</button></div>
+            <div class="mt-16"><button type="button" class="btn btn-secondary btn-sm" id="clearCoords">Clear location</button></div>
         </div></div>
     </div>
     <div class="form-actions"><button type="submit" class="btn btn-primary">@(editing ? "Save changes" : "Add funeral home")</button><a class="btn btn-ghost" asp-action="Index">Cancel</a></div>
 </form>
+@section Styles { <link rel="stylesheet" href="~/lib/leaflet/leaflet.css" /> }
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script src="~/lib/leaflet/leaflet.js"></script>
+    <script src="~/js/kabilin-map.js" asp-append-version="true"></script>
     <script src="~/js/funeral-picker.js" asp-append-version="true"></script>
 }
+

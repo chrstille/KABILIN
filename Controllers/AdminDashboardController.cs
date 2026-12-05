@@ -67,17 +67,6 @@ namespace KABILIN.Controllers
             vm.RecentRequests = await AdminRequestsController.ProjectRows(
                 _db.DocumentRequests.AsNoTracking().OrderByDescending(r => r.DateFiled).ThenByDescending(r => r.RequestID).Take(6)).ToListAsync();
 
-            vm.RecentActivities = await _db.ActivityLogs.AsNoTracking()
-                .OrderByDescending(a => a.CreatedAt).ThenByDescending(a => a.LogID).Take(8)
-                .Select(a => new AdminActivityRow
-                {
-                    Action = a.Action,
-                    Description = a.Description,
-                    UserName = a.User == null ? "System" : a.User.FirstName + " " + a.User.LastName,
-                    Reference = a.Request == null ? null : a.Request.ReferenceNumber,
-                    RequestID = a.RequestID,
-                    CreatedAt = a.CreatedAt
-                }).ToListAsync();
 
             return View(vm);
         }

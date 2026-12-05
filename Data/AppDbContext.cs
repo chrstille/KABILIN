@@ -14,6 +14,7 @@ namespace KABILIN.Data
         public DbSet<Deceased> Deceased => Set<Deceased>();
         public DbSet<DocumentRequest> DocumentRequests => Set<DocumentRequest>();
         public DbSet<FuneralHome> FuneralHomes => Set<FuneralHome>();
+        public DbSet<FuneralHomeImage> FuneralHomeImages => Set<FuneralHomeImage>();
         public DbSet<Notification> Notifications => Set<Notification>();
         public DbSet<Status> Statuses => Set<Status>();
         public DbSet<RequestType> RequestTypes => Set<RequestType>();
@@ -107,6 +108,14 @@ namespace KABILIN.Data
                 e.HasOne(v => v.VerifiedBy).WithMany().HasForeignKey(v => v.VerifiedByUserID)
                     .OnDelete(DeleteBehavior.Restrict);
                 e.HasIndex(v => v.RequestID);
+            });
+
+            // ---------- Funeral home pictures ----------
+            modelBuilder.Entity<FuneralHomeImage>(e =>
+            {
+                e.HasOne(i => i.FuneralHome).WithMany(h => h.Images).HasForeignKey(i => i.FuneralID)
+                    .OnDelete(DeleteBehavior.Cascade);
+                e.HasIndex(i => new { i.FuneralID, i.SortOrder });
             });
 
             // ---------- Activity log ----------

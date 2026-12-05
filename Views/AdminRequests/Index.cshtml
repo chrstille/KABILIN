@@ -6,7 +6,7 @@
     var types = (List<RequestType>)ViewData["Types"]!;
     var filtered = !string.IsNullOrEmpty(f.Q) || f.Status.HasValue || f.Type.HasValue || f.From.HasValue || f.To.HasValue || f.Overdue;
 }
-<div class="page-header"><div><h1>Document requests</h1><p>Review submitted requirements, update statuses and manage timelines.</p></div></div>
+<div class="page-header"><div><h1>Document Requests</h1><p>Review submitted requirements, update statuses and manage timelines.</p></div></div>
 <div class="card">
     <form method="get" class="toolbar">
         <div class="field grow"><label class="label" for="q">Search</label><div class="search-input">@Html.Icon("search")<input id="q" name="q" value="@f.Q" class="input" placeholder="Reference, family or deceased name" /></div></div>
