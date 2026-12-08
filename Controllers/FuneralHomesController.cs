@@ -7,13 +7,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace KABILIN.Controllers
 {
+    [Authorize(Roles = AppRoles.Family)]
     public class FuneralHomesController : Controller
     {
         private readonly AppDbContext _db;
         private readonly IFileStorage _files;
         public FuneralHomesController(AppDbContext db, IFileStorage files) { _db = db; _files = files; }
 
-        [Authorize(Roles = AppRoles.Family)]
         public async Task<IActionResult> Index(string? q, string? city)
         {
             var query = _db.FuneralHomes.AsNoTracking().Where(h => h.IsActive);
@@ -35,30 +35,35 @@ namespace KABILIN.Controllers
             return View(await query.OrderBy(h => h.FuneralName).ToListAsync());
         }
 
-        [Authorize(Roles = AppRoles.Family)]
         public async Task<IActionResult> Details(int id)
         {
-            var home = await _db.FuneralHomes.AsNoTracking().Include(h => h.Images)
+            var home = await _db.FuneralHomes.AsNoTracking().Include(h => h.Photos)
                 .FirstOrDefaultAsync(h => h.FuneralID == id && h.IsActive);
             return home == null ? NotFound() : View(home);
         }
 
-        // ---------- Picture files ----------
-        // Pictures are stored outside wwwroot, so they are served here. Families can see pictures of
-        // active funeral homes; administrators can see every picture (including archived homes).
-        [Authorize(Roles = AppRoles.Family + "," + AppRoles.Admin)]
-        public async Task<IActionResult> Image(int id)
+        // Images live outside wwwroot, so they are served through these authorised actions.
+        public async Task<IActionResult> Logo(int id)
         {
-            var isAdmin = User.IsInRole(AppRoles.Admin);
-            var img = await _db.FuneralHomeImages.AsNoTracking()
-                .FirstOrDefaultAsync(i => i.ImageID == id && (isAdmin || i.FuneralHome!.IsActive));
-            if (img == null) return NotFound();
+            var stored = await _db.FuneralHomes.AsNoTracking().Where(h => h.FuneralID == id && h.IsActive)
+                .Select(h => h.LogoFileName).FirstOrDefaultAsync();
+            return ServeImage(stored);
+        }
 
-            var stream = _files.Open(img.StoredFileName);
+        public async Task<IActionResult> Photo(int id)
+        {
+            var stored = await _db.FuneralHomePhotos.AsNoTracking().Where(p => p.PhotoID == id && p.FuneralHome!.IsActive)
+                .Select(p => p.StoredFileName).FirstOrDefaultAsync();
+            return ServeImage(stored);
+        }
+
+        private IActionResult ServeImage(string? stored)
+        {
+            if (string.IsNullOrEmpty(stored)) return NotFound();
+            var stream = _files.Open(stored);
             if (stream == null) return NotFound();
-
-            Response.Headers["Cache-Control"] = "private, max-age=86400";
-            return File(stream, FileStorage.ContentTypeFor(img.StoredFileName));
+            Response.Headers.CacheControl = "private, max-age=86400";
+            return File(stream, FileStorage.ContentTypeFor(stored));
         }
     }
 }

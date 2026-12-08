@@ -4,9 +4,14 @@
     Layout = "_AuthLayout";
 }
 
+<div class="auth-emblem" aria-hidden="true">
+    <img src="~/images/kabilin-logo-green.png" alt="" />
+</div>
+
 <div class="auth-card">
-    <h1>Welcome back</h1>
-    <p class="lead">Log in to manage your requests and see their progress.</p>
+    <p class="auth-eyebrow">Welcome to KABILIN</p>
+    <h1>Welcome back<span class="dot">.</span></h1>
+    <p class="lead">Log in to manage and track your requests.</p>
 
     <form asp-controller="Account" asp-action="Login" method="post" class="form-stack" novalidate>
         <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
@@ -15,13 +20,17 @@
 
         <div class="field">
             <label asp-for="EmailAddress" class="label">Email address</label>
-            <input asp-for="EmailAddress" class="input" type="email" placeholder="you@example.com" autocomplete="email" autofocus />
+            <div class="input-icon">
+                @Html.Icon("mail")
+                <input asp-for="EmailAddress" class="input" type="email" placeholder="you@example.com" autocomplete="email" autofocus />
+            </div>
             <span asp-validation-for="EmailAddress" class="field-error"></span>
         </div>
 
         <div class="field">
             <label asp-for="Password" class="label">Password</label>
-            <div class="password-wrap">
+            <div class="password-wrap input-icon">
+                @Html.Icon("lock")
                 <input asp-for="Password" class="input" type="password" placeholder="Enter your password" autocomplete="current-password" />
                 <button type="button" class="password-toggle" data-password-toggle aria-label="Show password" aria-pressed="false">@Html.Icon("eye")</button>
             </div>

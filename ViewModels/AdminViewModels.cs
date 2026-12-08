@@ -1,4 +1,6 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using KABILIN.Helpers;
 using KABILIN.Models;
 
@@ -29,6 +31,7 @@ namespace KABILIN.ViewModels
         public List<ChartSlice> StatusDistribution { get; set; } = new();
         public List<ChartSlice> CategoryDistribution { get; set; } = new();
         public List<AdminRequestRow> RecentRequests { get; set; } = new();
+        public List<AdminActivityRow> RecentActivities { get; set; } = new();
     }
 
     public class AdminRequestRow
@@ -44,6 +47,16 @@ namespace KABILIN.ViewModels
         public DateOnly? EstimatedCompletionDate { get; set; }
         public bool IsOverdue =>
             EstimatedCompletionDate.HasValue && !StatusIds.IsClosed(StatusID) && EstimatedCompletionDate.Value < Ph.Today;
+    }
+
+    public class AdminActivityRow
+    {
+        public string Action { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public string UserName { get; set; } = "System";
+        public string? Reference { get; set; }
+        public int? RequestID { get; set; }
+        public DateTime CreatedAt { get; set; }
     }
 
     // ---------- Users ----------
@@ -130,9 +143,20 @@ namespace KABILIN.ViewModels
 
         public bool IsActive { get; set; } = true;
 
-        /// <summary>Optional pictures uploaded together with the form.</summary>
-        [Display(Name = "Pictures")]
-        public List<IFormFile>? Photos { get; set; }
+        // ---- Profile images (uploaded through IFileStorage) ----
+        [Display(Name = "Logo")]
+        public IFormFile? LogoFile { get; set; }
+
+        public bool RemoveLogo { get; set; }
+
+        [Display(Name = "Cover photos")]
+        public List<IFormFile>? CoverPhotos { get; set; }
+
+        public List<int>? RemovePhotoIds { get; set; }
+
+        // Display-only (filled by the controller, never bound from the form)
+        [BindNever, ValidateNever] public bool HasLogo { get; set; }
+        [BindNever, ValidateNever] public List<FuneralHomePhoto> ExistingPhotos { get; set; } = new();
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {

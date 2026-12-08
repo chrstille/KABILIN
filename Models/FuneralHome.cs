@@ -44,15 +44,16 @@ namespace KABILIN.Models
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-        public List<FuneralHomeImage> Images { get; set; } = new();
+        /// <summary>Random stored file name of the official logo (profile picture). Null = default icon.</summary>
+        [MaxLength(80)]
+        public string? LogoFileName { get; set; }
+
+        /// <summary>Cover photos shown in the profile carousel.</summary>
+        public ICollection<FuneralHomePhoto> Photos { get; set; } = new List<FuneralHomePhoto>();
 
         public IEnumerable<string> ServiceList =>
             (Services ?? string.Empty)
                 .Split(new[] { '\n', '\r', ',' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-
-        /// <summary>Pictures in display order (the first one is featured).</summary>
-        public IEnumerable<FuneralHomeImage> OrderedImages =>
-            Images.OrderBy(i => i.SortOrder).ThenBy(i => i.ImageID);
 
         public bool HasCoordinates => Latitude.HasValue && Longitude.HasValue;
     }

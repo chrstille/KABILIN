@@ -7,18 +7,36 @@
     <link rel="icon" type="image/png" href="~/images/kabilin-logo.png" />
     <link rel="stylesheet" href="~/css/kabilin.css" asp-append-version="true" />
 </head>
-<body>
-    <main class="auth-page">
+<body class="auth-body">
+    <main class="auth-page @(ViewData["Wide"] is true ? "is-wide" : "")">
+        <div class="auth-bg" aria-hidden="true"></div>
         <div class="auth-shell @(ViewData["Wide"] is true ? "wide" : "")">
-            <div class="auth-brand">
-                <img src="~/images/kabilin-logo.png" alt="KABILIN" />
-                <p>Centralized document processing and bereavement services</p>
+            @if (ViewData["Wide"] is true)
+            {
+                <header class="auth-brand auth-brand-center">
+                    <img src="~/images/kabilin-logo.png" alt="KABILIN" />
+                    <p>Centralized document processing and bereavement services</p>
+                </header>
+            }
+            else
+            {
+                <header class="auth-brand">
+                    <img src="~/images/kabilin-logo.png" alt="KABILIN" />
+                    <span class="auth-wordmark">KABILIN</span>
+                    <span class="auth-divider" aria-hidden="true"></span>
+                    <p>Centralized document processing and bereavement services</p>
+                </header>
+            }
+            <div class="auth-main">
+                @RenderBody()
             </div>
-            @RenderBody()
-            <p class="auth-disclaimer">
-                KABILIN is a working prototype. Government and insurance processing are simulated and
-                the platform is not connected to any agency or insurer.
-            </p>
+            @if (ViewData["Wide"] is true)
+            {
+                <p class="auth-disclaimer">
+                    KABILIN is a working prototype. Government and insurance processing are simulated and
+                    the platform is not connected to any agency or insurer.
+                </p>
+            }
         </div>
     </main>
     <partial name="_Toasts" />

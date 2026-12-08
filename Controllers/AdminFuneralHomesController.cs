@@ -12,16 +12,13 @@ namespace KABILIN.Controllers
     [Route("Admin/FuneralHomes")]
     public class AdminFuneralHomesController : Controller
     {
-        /// <summary>Most pictures one funeral home can have, and most that can be sent at once.</summary>
-        private const int MaxImagesPerHome = 12;
-        private const int MaxImagesPerUpload = 8;
-        private const int MaxRequestBytes = 60 * 1024 * 1024;
-
         private readonly AppDbContext _db;
         private readonly IActivityLogger _log;
         private readonly IFileStorage _files;
-        public AdminFuneralHomesController(AppDbContext db, IActivityLogger log, IFileStorage files)
-        { _db = db; _log = log; _files = files; }
+        public AdminFuneralHomesController(AppDbContext db, IActivityLogger log, IFileStorage files) { _db = db; _log = log; _files = files; }
+
+        private const int MaxPhotos = 10;
+        private static readonly string[] ImageExtensions = { ".jpg", ".jpeg", ".png" };
         private int AdminId => User.GetUserId()!.Value;
 
         [HttpGet("")]
@@ -42,112 +39,119 @@ namespace KABILIN.Controllers
         [HttpGet("Details/{id:int}")]
         public async Task<IActionResult> Details(int id)
         {
-            var h = await _db.FuneralHomes.AsNoTracking().Include(x => x.Images).FirstOrDefaultAsync(x => x.FuneralID == id);
+            var h = await _db.FuneralHomes.AsNoTracking().Include(x => x.Photos).FirstOrDefaultAsync(x => x.FuneralID == id);
             return h == null ? NotFound() : View(h);
+        }
+
+        // Images are stored outside wwwroot, so they are served through these authorised actions.
+        [HttpGet("Logo/{id:int}")]
+        public async Task<IActionResult> Logo(int id)
+        {
+            var stored = await _db.FuneralHomes.AsNoTracking().Where(x => x.FuneralID == id)
+                .Select(x => x.LogoFileName).FirstOrDefaultAsync();
+            return ServeImage(stored);
+        }
+
+        [HttpGet("Photo/{id:int}")]
+        public async Task<IActionResult> Photo(int id)
+        {
+            var stored = await _db.FuneralHomePhotos.AsNoTracking().Where(x => x.PhotoID == id)
+                .Select(x => x.StoredFileName).FirstOrDefaultAsync();
+            return ServeImage(stored);
+        }
+
+        private IActionResult ServeImage(string? stored)
+        {
+            if (string.IsNullOrEmpty(stored)) return NotFound();
+            var stream = _files.Open(stored);
+            if (stream == null) return NotFound();
+            Response.Headers.CacheControl = "private, max-age=86400";
+            return File(stream, FileStorage.ContentTypeFor(stored));
         }
 
         [HttpGet("Create")]
         public IActionResult Create() => View("Form", new FuneralHomeFormViewModel());
 
         [HttpPost("Create")]
-        [RequestSizeLimit(MaxRequestBytes)]
         public async Task<IActionResult> Create(FuneralHomeFormViewModel model)
         {
             if (!ModelState.IsValid) return View("Form", model);
             var h = new FuneralHome();
             Apply(h, model);
-            _db.FuneralHomes.Add(h);
-            await _db.SaveChangesAsync();
-            _log.Add(AdminId, "Funeral home added", $"Added funeral home \"{h.FuneralName}\".", "FuneralHome", h.FuneralID);
-            var (added, errors) = await AddImagesAsync(h.FuneralID, model.Photos);
-            await _db.SaveChangesAsync();
 
-            TempData["Success"] = $"\"{h.FuneralName}\" was added and is now visible to families." + (added > 0 ? $" {added} picture(s) uploaded." : "");
-            if (errors.Count > 0) TempData["Error"] = string.Join(" ", errors);
+            var saved = new List<string>();
+            h.LogoFileName = await SaveLogoAsync(model, saved);
+            var covers = CoverUploads(model);
+            if (covers.Count > MaxPhotos)
+                ModelState.AddModelError(nameof(model.CoverPhotos), $"A funeral home can have up to {MaxPhotos} cover photos.");
+            else
+                await AddPhotosAsync(h, covers, model, saved, 0);
+            if (!ModelState.IsValid) { DiscardFiles(saved); return View("Form", model); }
+
+            _db.FuneralHomes.Add(h);
+            try { await _db.SaveChangesAsync(); }
+            catch { DiscardFiles(saved); throw; }
+            _log.Add(AdminId, "Funeral home added", $"Added funeral home \"{h.FuneralName}\".", "FuneralHome", h.FuneralID);
+            await _db.SaveChangesAsync();
+            TempData["Success"] = $"\"{h.FuneralName}\" was added and is now visible to families.";
             return RedirectToAction(nameof(Index));
         }
 
         [HttpGet("Edit/{id:int}")]
         public async Task<IActionResult> Edit(int id)
         {
-            var h = await _db.FuneralHomes.AsNoTracking().FirstOrDefaultAsync(x => x.FuneralID == id);
+            var h = await _db.FuneralHomes.AsNoTracking().Include(x => x.Photos).FirstOrDefaultAsync(x => x.FuneralID == id);
             if (h == null) return NotFound();
-            return View("Form", new FuneralHomeFormViewModel
+            var vm = new FuneralHomeFormViewModel
             {
                 FuneralID = h.FuneralID, FuneralName = h.FuneralName, Location = h.Location, City = h.City,
                 ContactNum = h.ContactNum, EmailAddress = h.EmailAddress, Services = h.Services, Description = h.Description,
                 Latitude = h.Latitude, Longitude = h.Longitude, IsActive = h.IsActive
-            });
+            };
+            ShowExisting(vm, h);
+            return View("Form", vm);
         }
 
         [HttpPost("Edit/{id:int}")]
-        [RequestSizeLimit(MaxRequestBytes)]
         public async Task<IActionResult> Edit(int id, FuneralHomeFormViewModel model)
         {
+            var h = await _db.FuneralHomes.Include(x => x.Photos).FirstOrDefaultAsync(x => x.FuneralID == id);
+            if (h == null) return NotFound();
             model.FuneralID = id;
+            ShowExisting(model, h);
             if (!ModelState.IsValid) return View("Form", model);
-            var h = await _db.FuneralHomes.FirstOrDefaultAsync(x => x.FuneralID == id);
-            if (h == null) return NotFound();
-            Apply(h, model);
+
+            var removeIds = model.RemovePhotoIds ?? new List<int>();
+            var photosToRemove = h.Photos.Where(p => removeIds.Contains(p.PhotoID)).ToList();
+            var covers = CoverUploads(model);
+            if (h.Photos.Count - photosToRemove.Count + covers.Count > MaxPhotos)
+                ModelState.AddModelError(nameof(model.CoverPhotos), $"A funeral home can have up to {MaxPhotos} cover photos. Remove some first.");
+
+            var saved = new List<string>();
+            string? oldLogo = null;
+            if (ModelState.IsValid)
+            {
+                Apply(h, model);
+
+                var newLogo = await SaveLogoAsync(model, saved);
+                if (newLogo != null) { oldLogo = h.LogoFileName; h.LogoFileName = newLogo; }
+                else if (model.RemoveLogo && h.LogoFileName != null) { oldLogo = h.LogoFileName; h.LogoFileName = null; }
+
+                var nextOrder = h.Photos.Count == 0 ? 0 : h.Photos.Max(p => p.SortOrder) + 1;
+                await AddPhotosAsync(h, covers, model, saved, nextOrder);
+            }
+            if (!ModelState.IsValid) { DiscardFiles(saved); _db.ChangeTracker.Clear(); return View("Form", model); }
+
+            if (photosToRemove.Count > 0) _db.FuneralHomePhotos.RemoveRange(photosToRemove);
             _log.Add(AdminId, "Funeral home updated", $"Updated funeral home \"{h.FuneralName}\".", "FuneralHome", h.FuneralID);
-            var (added, errors) = await AddImagesAsync(h.FuneralID, model.Photos);
-            await _db.SaveChangesAsync();
+            try { await _db.SaveChangesAsync(); }
+            catch { DiscardFiles(saved); throw; }
 
-            TempData["Success"] = "Changes saved. They are now live in the Family Portal." + (added > 0 ? $" {added} picture(s) uploaded." : "");
-            if (errors.Count > 0) TempData["Error"] = string.Join(" ", errors);
+            // Only remove the old files once the database change has succeeded.
+            if (oldLogo != null) _files.Delete(oldLogo);
+            foreach (var p in photosToRemove) _files.Delete(p.StoredFileName);
+            TempData["Success"] = "Changes saved. They are now live in the Family Portal.";
             return RedirectToAction(nameof(Index));
-        }
-
-        // ---------- Pictures ----------
-
-        [HttpPost("UploadImages/{id:int}")]
-        [RequestSizeLimit(MaxRequestBytes)]
-        public async Task<IActionResult> UploadImages(int id, List<IFormFile>? photos)
-        {
-            var h = await _db.FuneralHomes.AsNoTracking().FirstOrDefaultAsync(x => x.FuneralID == id);
-            if (h == null) return NotFound();
-            if (photos == null || photos.Count == 0 || photos.All(f => f.Length == 0))
-            {
-                TempData["Error"] = "Choose at least one picture to upload.";
-                return RedirectToAction(nameof(Details), new { id });
-            }
-
-            var (added, errors) = await AddImagesAsync(id, photos);
-            if (added > 0)
-            {
-                _log.Add(AdminId, "Funeral home pictures added", $"Added {added} picture(s) to \"{h.FuneralName}\".", "FuneralHome", id);
-                await _db.SaveChangesAsync();
-                TempData["Success"] = $"{added} picture(s) uploaded.";
-            }
-            if (errors.Count > 0) TempData["Error"] = string.Join(" ", errors);
-            return RedirectToAction(nameof(Details), new { id });
-        }
-
-        [HttpPost("MakeFeatured/{imageId:int}")]
-        public async Task<IActionResult> MakeFeatured(int imageId)
-        {
-            var img = await _db.FuneralHomeImages.FirstOrDefaultAsync(i => i.ImageID == imageId);
-            if (img == null) return NotFound();
-            var first = await _db.FuneralHomeImages.Where(i => i.FuneralID == img.FuneralID).MinAsync(i => i.SortOrder);
-            img.SortOrder = first - 1;
-            await _db.SaveChangesAsync();
-            TempData["Success"] = "That picture is now the featured picture.";
-            return RedirectToAction(nameof(Details), new { id = img.FuneralID });
-        }
-
-        [HttpPost("DeleteImage/{imageId:int}")]
-        public async Task<IActionResult> DeleteImage(int imageId)
-        {
-            var img = await _db.FuneralHomeImages.Include(i => i.FuneralHome).FirstOrDefaultAsync(i => i.ImageID == imageId);
-            if (img == null) return NotFound();
-            var funeralId = img.FuneralID;
-            var stored = img.StoredFileName;
-            _db.FuneralHomeImages.Remove(img);
-            _log.Add(AdminId, "Funeral home picture removed", $"Removed a picture from \"{img.FuneralHome?.FuneralName}\".", "FuneralHome", funeralId);
-            await _db.SaveChangesAsync();
-            _files.Delete(stored);
-            TempData["Success"] = "The picture was removed.";
-            return RedirectToAction(nameof(Details), new { id = funeralId });
         }
 
         [HttpPost("SetActive/{id:int}")]
@@ -166,64 +170,66 @@ namespace KABILIN.Controllers
         [HttpPost("Delete/{id:int}")]
         public async Task<IActionResult> Delete(int id)
         {
-            var h = await _db.FuneralHomes.Include(x => x.Images).FirstOrDefaultAsync(x => x.FuneralID == id);
+            var h = await _db.FuneralHomes.Include(x => x.Photos).FirstOrDefaultAsync(x => x.FuneralID == id);
             if (h == null) return NotFound();
-            var storedNames = h.Images.Select(i => i.StoredFileName).ToList();
-            _db.FuneralHomes.Remove(h); // picture rows are removed by the cascade
+            var filesToDelete = h.Photos.Select(p => p.StoredFileName).ToList();
+            if (h.LogoFileName != null) filesToDelete.Add(h.LogoFileName);
+            _db.FuneralHomes.Remove(h);
             _log.Add(AdminId, "Funeral home deleted", $"Permanently deleted funeral home \"{h.FuneralName}\".", "FuneralHome", id);
             await _db.SaveChangesAsync();
-            foreach (var name in storedNames) _files.Delete(name);
+            foreach (var f in filesToDelete) _files.Delete(f);
             TempData["Success"] = $"\"{h.FuneralName}\" was deleted.";
             return RedirectToAction(nameof(Index));
         }
 
-        /// <summary>
-        /// Validates and stores the pictures, and queues their rows (the caller saves).
-        /// Invalid files are skipped and reported; valid ones are still kept.
-        /// </summary>
-        private async Task<(int Added, List<string> Errors)> AddImagesAsync(int funeralId, List<IFormFile>? photos)
+        // ---------- Image upload helpers (reuse IFileStorage; images only) ----------
+        private static void ShowExisting(FuneralHomeFormViewModel m, FuneralHome h)
         {
-            var errors = new List<string>();
-            var files = (photos ?? new()).Where(f => f.Length > 0).ToList();
-            if (files.Count == 0) return (0, errors);
+            m.HasLogo = !string.IsNullOrEmpty(h.LogoFileName);
+            m.ExistingPhotos = h.Photos.OrderBy(p => p.SortOrder).ThenBy(p => p.PhotoID).ToList();
+        }
 
-            if (files.Count > MaxImagesPerUpload)
+        private static List<IFormFile> CoverUploads(FuneralHomeFormViewModel m) =>
+            (m.CoverPhotos ?? new List<IFormFile>()).Where(f => f != null && f.Length > 0).ToList();
+
+        private async Task<string?> SaveImageAsync(IFormFile file, string field, List<string> saved)
+        {
+            var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+            if (!ImageExtensions.Contains(ext))
             {
-                errors.Add($"Only the first {MaxImagesPerUpload} pictures were uploaded; add the rest in a second batch.");
-                files = files.Take(MaxImagesPerUpload).ToList();
+                ModelState.AddModelError(field, $"\"{Path.GetFileName(file.FileName)}\" is not an image. Please upload a JPG or PNG.");
+                return null;
             }
+            var result = await _files.SaveAsync(file);
+            if (!result.Ok) { ModelState.AddModelError(field, result.Error ?? "The image could not be saved."); return null; }
+            saved.Add(result.StoredName!);
+            return result.StoredName;
+        }
 
-            var existing = await _db.FuneralHomeImages.Where(i => i.FuneralID == funeralId).Select(i => i.SortOrder).ToListAsync();
-            var room = MaxImagesPerHome - existing.Count;
-            if (room <= 0)
-            {
-                errors.Add($"A funeral home can have up to {MaxImagesPerHome} pictures. Remove one before adding another.");
-                return (0, errors);
-            }
-            if (files.Count > room)
-            {
-                errors.Add($"Only {room} more picture(s) fit (limit is {MaxImagesPerHome}).");
-                files = files.Take(room).ToList();
-            }
+        private async Task<string?> SaveLogoAsync(FuneralHomeFormViewModel m, List<string> saved) =>
+            m.LogoFile is { Length: > 0 } f ? await SaveImageAsync(f, nameof(m.LogoFile), saved) : null;
 
-            var order = existing.Count == 0 ? 0 : existing.Max() + 1;
-            var added = 0;
-            foreach (var file in files)
+        private async Task AddPhotosAsync(FuneralHome h, List<IFormFile> covers, FuneralHomeFormViewModel m, List<string> saved, int startOrder)
+        {
+            var order = startOrder;
+            foreach (var file in covers)
             {
-                var result = await _files.SaveImageAsync(file);
-                if (!result.Ok) { errors.Add(result.Error!); continue; }
-
-                _db.FuneralHomeImages.Add(new FuneralHomeImage
+                var stored = await SaveImageAsync(file, nameof(m.CoverPhotos), saved);
+                if (stored == null) continue;
+                var original = Path.GetFileName(file.FileName);
+                h.Photos.Add(new FuneralHomePhoto
                 {
-                    FuneralID = funeralId,
-                    StoredFileName = result.StoredName!,
-                    OriginalFileName = Path.GetFileName(file.FileName) is { Length: > 255 } n ? n[..255] : Path.GetFileName(file.FileName),
-                    ContentType = FileStorage.ContentTypeFor(result.StoredName!),
+                    StoredFileName = stored,
+                    OriginalFileName = original.Length > 255 ? original[..255] : original,
+                    ContentType = FileStorage.ContentTypeFor(stored),
                     SortOrder = order++
                 });
-                added++;
             }
-            return (added, errors);
+        }
+
+        private void DiscardFiles(IEnumerable<string> storedNames)
+        {
+            foreach (var name in storedNames) _files.Delete(name);
         }
 
         private static void Apply(FuneralHome h, FuneralHomeFormViewModel m)

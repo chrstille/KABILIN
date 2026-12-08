@@ -1,112 +1,180 @@
+@using System.Globalization
 @model FuneralHome
 @{
     ViewData["Title"] = Model.FuneralName;
     ViewData["Nav"] = "funeral";
-    var images = Model.OrderedImages.ToList();
+
+    var photos = Model.Photos.OrderBy(p => p.SortOrder).ThenBy(p => p.PhotoID).ToList();
+    var hasLogo = !string.IsNullOrEmpty(Model.LogoFileName);
+    var hasCity = !string.IsNullOrWhiteSpace(Model.City);
+
+    // Directions: exact coordinates when known, otherwise the written address.
+    string destination;
+    if (Model.HasCoordinates)
+    {
+        destination = Model.Latitude!.Value.ToString(CultureInfo.InvariantCulture) + "," + Model.Longitude!.Value.ToString(CultureInfo.InvariantCulture);
+    }
+    else
+    {
+        destination = hasCity && Model.Location.IndexOf(Model.City!, StringComparison.OrdinalIgnoreCase) < 0
+            ? Model.Location + ", " + Model.City
+            : Model.Location;
+    }
+    var directionsUrl = "https://www.google.com/maps/dir/?api=1&destination=" + Uri.EscapeDataString(destination);
+
     var mapData = new[] { new { id = Model.FuneralID, name = Model.FuneralName, address = Model.Location, contact = Model.ContactNum, lat = Model.Latitude, lng = Model.Longitude, url = (string?)null } };
 }
-@section Styles {
-    @if (Model.HasCoordinates) { <link rel="stylesheet" href="~/lib/leaflet/leaflet.css" /> }
-}
+@section Styles { <link rel="stylesheet" href="~/lib/leaflet/leaflet.css" /> }
 
-<div class="breadcrumb"><a asp-action="Index">Funeral Homes</a> @Html.Icon("chevron-right", "icon-sm") <span>@Model.FuneralName</span></div>
-<div class="page-header">
-    <div>
-        <h1>@Model.FuneralName</h1>
-        @if (!string.IsNullOrEmpty(Model.City)) { <p class="profile-city">@Html.Icon("map-pin")<span>@Model.City</span></p> }
-    </div>
-    <div class="actions"><a class="btn btn-primary" href="tel:@Model.ContactNum">@Html.Icon("phone") Call @Model.ContactNum</a></div>
-</div>
+<div class="breadcrumb"><a asp-action="Index">Funeral homes</a> @Html.Icon("chevron-right", "icon-sm") <span>@Model.FuneralName</span></div>
 
-<div class="stack">
-    <section class="card" aria-labelledby="gallery-heading">
-        <div class="card-header">
-            <h3 id="gallery-heading">@Html.Icon("images") Funeral Home Gallery</h3>
-            @if (images.Count > 0) { <span class="support">@images.Count picture@(images.Count == 1 ? "" : "s")</span> }
-        </div>
-        <div class="card-body">
-            @if (images.Count > 0)
+<section class="fp" aria-labelledby="fp-name">
+    @* ---------- Cover photo ---------- *@
+    @if (photos.Count > 0)
+    {
+        <div class="fp-cover" data-carousel tabindex="0" role="region" aria-roledescription="carousel" aria-label="Photos of @Model.FuneralName">
+            <div class="fp-slides">
+                @for (var i = 0; i < photos.Count; i++)
+                {
+                    <div class="fp-slide" role="group" aria-roledescription="slide" aria-label="@(i + 1) of @photos.Count">
+                        <img src="@Url.Action("Photo", new { id = photos[i].PhotoID })" alt="@Model.FuneralName, photo @(i + 1)" loading="@(i == 0 ? "eager" : "lazy")" />
+                    </div>
+                }
+            </div>
+            @if (photos.Count > 1)
             {
-                <ul class="@("gallery gallery-" + Math.Min(images.Count, 3))">
-                    @for (var i = 0; i < images.Count; i++)
+                <button type="button" class="fp-arrow fp-prev" data-prev aria-label="Previous photo">@Html.Icon("chevron-left")</button>
+                <button type="button" class="fp-arrow fp-next" data-next aria-label="Next photo">@Html.Icon("chevron-right")</button>
+                <div class="fp-dots">
+                    @for (var i = 0; i < photos.Count; i++)
                     {
-                        var src = Url.Action("Image", "FuneralHomes", new { id = images[i].ImageID });
-                        var alt = $"{Model.FuneralName}, picture {i + 1} of {images.Count}";
-                        <li class="gallery-item">
-                            <button type="button" class="gallery-btn" data-gallery-src="@src" data-gallery-alt="@alt" aria-label="View picture @(i + 1) of @images.Count larger">
-                                <img src="@src" alt="@alt" loading="@(i < 3 ? "eager" : "lazy")" decoding="async" />
-                            </button>
-                        </li>
+                        <button type="button" class="fp-dot@(i == 0 ? " is-active" : "")" data-dot="@i" aria-label="Show photo @(i + 1)"></button>
                     }
-                </ul>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="fp-cover fp-cover-empty" role="img" aria-label="No photos uploaded yet">
+            @Html.Icon("building-2")
+        </div>
+    }
+
+    @* ---------- Profile header ---------- *@
+    <div class="fp-head">
+        <div class="fp-avatar@(hasLogo ? "" : " is-default")">
+            @if (hasLogo)
+            {
+                <img src="@Url.Action("Logo", new { id = Model.FuneralID, v = Model.LogoFileName })" alt="@Model.FuneralName logo" />
             }
             else
             {
-                <div class="gallery-empty">
-                    <span class="empty-icon">@Html.Icon("image", "icon-lg")</span>
-                    <p class="strong">No pictures yet</p>
-                    <p class="support">This funeral home has not added any pictures to its profile.</p>
-                </div>
+                @Html.Icon("landmark")
             }
         </div>
-    </section>
-
-    <div class="split">
-        <div class="stack">
-            <section class="card" aria-labelledby="about-heading">
-                <div class="card-header"><h3 id="about-heading">@Html.Icon("info") About the Funeral Home</h3></div>
-                <div class="card-body">
-                    @if (!string.IsNullOrWhiteSpace(Model.Description)) { <p class="prose">@Model.Description</p> }
-                    else { <p class="muted">This funeral home has not added a description yet.</p> }
-                </div>
-            </section>
-            <section class="card" aria-labelledby="contact-heading">
-                <div class="card-header"><h3 id="contact-heading">@Html.Icon("map-pin") Address and Contact Information</h3></div>
-                <div class="card-body">
-                    <dl class="kv">
-                        <dt>Address</dt><dd>@Model.Location</dd>
-                        @if (!string.IsNullOrEmpty(Model.City)) { <dt>City</dt><dd>@Model.City</dd> }
-                        <dt>Contact number</dt><dd><a href="tel:@Model.ContactNum">@Model.ContactNum</a></dd>
-                        @if (!string.IsNullOrEmpty(Model.EmailAddress)) { <dt>Email</dt><dd><a href="mailto:@Model.EmailAddress">@Model.EmailAddress</a></dd> }
-                    </dl>
-                </div>
-            </section>
-            <section class="card" aria-labelledby="services-heading">
-                <div class="card-header"><h3 id="services-heading">@Html.Icon("list-checks") Services Offered</h3></div>
-                <div class="card-body">
-                    @if (Model.ServiceList.Any()) { <div class="tags" style="margin-top:0">@foreach (var s in Model.ServiceList) { <span class="tag">@s</span> }</div> }
-                    else { <p class="muted">Services have not been listed yet. Please contact the funeral home.</p> }
-                </div>
-            </section>
+        <div class="fp-id">
+            <h1 id="fp-name">@Model.FuneralName</h1>
+            <p class="fp-loc">@Html.Icon("map-pin") <span>@(hasCity ? Model.City : Model.Location)</span></p>
+            @if (!string.IsNullOrWhiteSpace(Model.Description))
+            {
+                <p class="fp-desc">@Model.Description</p>
+            }
         </div>
-        <div>
+        <div class="fp-actions">
+            <a class="btn btn-primary" href="tel:@Model.ContactNum">@Html.Icon("phone") Call Funeral Home</a>
+            <a class="btn btn-secondary" href="@directionsUrl" target="_blank" rel="noopener noreferrer">@Html.Icon("route") Get Directions</a>
+        </div>
+    </div>
+</section>
+
+<div class="fp-body">
+    @* ---------- Left column (60%) ---------- *@
+    <div class="stack">
+        <div class="card">
+            <div class="card-header"><h3>@Html.Icon("info") About the Funeral Home</h3></div>
+            <div class="card-body">
+                @if (!string.IsNullOrWhiteSpace(Model.Description))
+                {
+                    <p class="fp-about">@Model.Description</p>
+                }
+                else
+                {
+                    <p class="muted">This funeral home has not added a description yet.</p>
+                }
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><h3>@Html.Icon("building-2") Contact Information</h3></div>
+            <div class="card-body">
+                <div class="fp-info">
+                    <div class="fp-row full">
+                        <span class="fp-ico">@Html.Icon("map-pin")</span>
+                        <div><div class="fp-k">Address</div><div class="fp-v">@Model.Location</div></div>
+                    </div>
+                    @if (hasCity)
+                    {
+                        <div class="fp-row">
+                            <span class="fp-ico">@Html.Icon("building-2")</span>
+                            <div><div class="fp-k">City</div><div class="fp-v">@Model.City</div></div>
+                        </div>
+                    }
+                    <div class="fp-row">
+                        <span class="fp-ico">@Html.Icon("phone")</span>
+                        <div><div class="fp-k">Contact number</div><div class="fp-v"><a href="tel:@Model.ContactNum">@Model.ContactNum</a></div></div>
+                    </div>
+                    @if (!string.IsNullOrEmpty(Model.EmailAddress))
+                    {
+                        <div class="fp-row">
+                            <span class="fp-ico">@Html.Icon("mail")</span>
+                            <div><div class="fp-k">Email</div><div class="fp-v"><a href="mailto:@Model.EmailAddress">@Model.EmailAddress</a></div></div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><h3>@Html.Icon("list-checks") Services Offered</h3></div>
+            <div class="card-body">
+                @if (Model.ServiceList.Any())
+                {
+                    <div class="tags" style="margin-top:0">@foreach (var s in Model.ServiceList) { <span class="tag">@s</span> }</div>
+                }
+                else
+                {
+                    <p class="muted">Services have not been listed yet. Please contact the funeral home.</p>
+                }
+            </div>
+        </div>
+    </div>
+
+    @* ---------- Right column (40%) ---------- *@
+    <div class="card">
+        <div class="card-header"><h3>@Html.Icon("map") Location</h3></div>
+        <div class="card-body">
             @if (Model.HasCoordinates)
             {
-                <section class="card" aria-labelledby="map-heading">
-                    <div class="card-header"><h3 id="map-heading">@Html.Icon("map") Location</h3></div>
-                    <div class="card-body">
-                        <div id="funeralMap" class="map map-sm" role="region" aria-label="Map showing @Model.FuneralName"></div>
-                    </div>
-                </section>
+                <div id="funeralMap" class="map fp-map" role="region" aria-label="Map location of @Model.FuneralName"></div>
+                <p class="support mt-8">Map data from OpenStreetMap contributors.</p>
             }
             else
             {
-                <div class="card"><div class="empty"><span class="empty-icon">@Html.Icon("map-pin-off", "icon-lg")</span><h3>No map location</h3><p>The map location of this funeral home has not been added yet.</p></div></div>
+                <div class="fp-map-empty">@Html.Icon("map-pin-off", "icon-lg")<p>The map location has not been added yet.</p></div>
             }
+            <p class="fp-addr">@Html.Icon("map-pin") <span>@Model.Location</span></p>
+            <a class="btn btn-secondary fp-dir-btn" href="@directionsUrl" target="_blank" rel="noopener noreferrer">@Html.Icon("route") Get Directions</a>
         </div>
     </div>
 </div>
 
 @section Scripts {
+    <script src="~/js/funeral-profile.js" asp-append-version="true"></script>
     @if (Model.HasCoordinates)
     {
         <script type="application/json" id="funeral-data">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(mapData))</script>
         <script src="~/lib/leaflet/leaflet.js"></script>
-        <script src="~/js/kabilin-map.js" asp-append-version="true"></script>
         <script src="~/js/funeral-map.js" asp-append-version="true"></script>
-    }
-    @if (images.Count > 0)
-    {
-        <script src="~/js/funeral-gallery.js" asp-append-version="true"></script>
     }
 }
