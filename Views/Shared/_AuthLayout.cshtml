@@ -23,7 +23,8 @@
         @if (unified)
         {
             <div class="scene-logo">
-                <img src="~/images/kabilin-logo-green.png" alt="" />
+                <img class="scene-logo-green" src="~/images/kabilin-logo-green.png" alt="" />
+                <img class="scene-logo-white" src="~/images/kabilin-heart-emblem.png" alt="" />
                 <p class="scene-caption">Centralized document processing and bereavement services</p>
             </div>
         }
@@ -47,9 +48,9 @@
             <div class="auth-main">
                 @RenderBody()
             </div>
-            @if (unified || ViewData["Wide"] is true)
+            @if (!unified && ViewData["Wide"] is true)
             {
-                <p class="auth-disclaimer" hidden="@(ViewData["Wide"] is not true)">
+                <p class="auth-disclaimer">
                     KABILIN is a working prototype. Government and insurance processing are simulated and
                     the platform is not connected to any agency or insurer.
                 </p>

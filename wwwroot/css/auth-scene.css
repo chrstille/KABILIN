@@ -1,19 +1,23 @@
 /* The same emblem anchors both account forms. */
-[data-auth-scene] { overflow-x: clip; --travel: 540ms cubic-bezier(.45,0,.22,1); }
+[data-auth-scene] { overflow-x: clip; --travel: 480ms cubic-bezier(.22,1,.36,1); }
 [data-auth-scene] .auth-shell { position: relative; z-index: 1; }
 [data-auth-scene].is-wide .auth-shell { width: 55%; max-width: 760px; margin: 0 3vw 0 auto; justify-content: center; }
 [data-auth-scene].is-wide .auth-brand { display: none; }
 [data-auth-scene] .auth-bg::after, [data-auth-scene].is-wide .auth-bg::after { background: linear-gradient(90deg,#162e23f2,#162e2366); }
 [data-auth-scene] .auth-bg::before, [data-auth-scene].is-wide .auth-bg::before { filter: blur(2px) saturate(.85); }
 [data-auth-scene] .auth-bg { background-color: #203d2f; }
-[data-auth-scene] .auth-bg .register-wash { position: absolute; inset: 0; z-index: 1; opacity: 0; transition: opacity 360ms ease-in-out; background: linear-gradient(114deg, #1b3025ee 0%, #294735ed 43%, #eef3e8ed 43.2%, #f4f7f1ed); }
-[data-auth-scene].is-wide .register-wash { opacity: 1; }
-[data-auth-scene] .auth-main, [data-auth-scene] .auth-brand, [data-auth-scene] .auth-disclaimer { transition: opacity 240ms ease, transform 280ms ease-out; }
+[data-auth-scene] .auth-bg .register-wash { position: absolute; inset: 0; z-index: 1; opacity: 0; transition: opacity 440ms cubic-bezier(.22,1,.36,1); background: linear-gradient(114deg, #1b3025ee 0%, #294735ed 43%, #eef3e8ed 43.2%, #f4f7f1ed); }
+[data-auth-scene].is-wide .register-wash, [data-auth-scene][data-travel-to="register"] .register-wash { opacity: 1; }
+[data-auth-scene][data-travel-to="login"].is-wide .register-wash { opacity: 0; }
+[data-auth-scene] .auth-main, [data-auth-scene] .auth-brand, [data-auth-scene] .auth-disclaimer { transition: opacity 180ms cubic-bezier(.22,1,.36,1), transform 220ms cubic-bezier(.22,1,.36,1); }
 [data-auth-scene].is-switching .auth-main { opacity: 0; transform: translateX(-16px); }
 [data-auth-scene].is-wide.is-switching .auth-main { transform: translateX(20px); }
 [data-auth-scene].is-switching .auth-brand, [data-auth-scene].is-switching .auth-disclaimer { opacity: 0; }
 .scene-logo { position: fixed; z-index: 0; top: 50%; left: 50%; width: clamp(180px,23vw,360px); text-align: center; pointer-events: none; transform: translate(-50%,-50%) translateX(24vw); transition: transform var(--travel); }
-.scene-logo img { display: block; margin: auto; width: 100%; filter: drop-shadow(0 0 25px #b7dba782); }
+.scene-logo { will-change: transform; }
+.scene-logo img { display: block; margin: auto; width: 100%; }
+.scene-logo .scene-logo-green { filter: drop-shadow(0 0 25px #b7dba782); }
+.scene-logo .scene-logo-white { filter: none; }
 .is-wide .scene-logo, [data-auth-scene][data-travel-to="register"] .scene-logo { transform: translate(-50%,-50%) translateX(-28vw) scale(.92); }
 [data-auth-scene][data-travel-to="login"] .scene-logo { transform: translate(-50%,-50%) translateX(24vw); }
 [data-auth-scene].is-waiting .scene-logo { z-index: 2; transform: translate(-50%,-50%) scale(1.04); }
@@ -30,11 +34,11 @@
     [data-auth-scene] .auth-bg .register-wash { background: linear-gradient(165deg,#233f30 120px,#edf2e8 121px); }
 }
 .scene-caption {
-    display: none; position: absolute; top: 100%; left: 50%; width: min(84vw, 340px);
+    display: block; opacity: 0; transition: opacity 150ms ease; position: absolute; top: 100%; left: 50%; width: min(84vw, 340px);
     transform: translateX(-50%); margin: 5px 0 0; color: #f5f7ed;
     font-size: 13px; font-weight: 500; line-height: 1.4; text-align: center;
 }
-.is-wide:not(.is-switching) .scene-caption { display: block; }
+.is-wide:not(.is-switching) .scene-caption { opacity: 1; }
 @media (max-width: 900px) {
     [data-auth-scene].is-wide .auth-shell { padding-top: 170px; }
     .is-wide .scene-caption { color: #fff; background: #284336; padding: 3px 10px; border-radius: 6px; }
@@ -60,6 +64,11 @@
         text-align: center;
     }
     [data-auth-scene].is-wide.is-switching .auth-main { transform: none; }
+    /* The family guide is position: fixed inside .auth-main. While .auth-main still carries a transform (even one that is
+       transitioning to none) it becomes the guide's containing block, so the guide sits in the wrong place and only
+       snaps into position when the transform finishes. On the registration page .auth-main therefore fades only, with no
+       transform transition, so the guide and the card appear together in the right place. */
+    [data-auth-scene].is-wide .auth-main { transition: opacity 180ms cubic-bezier(.22,1,.36,1); }
     .registration-guide h2 {
         margin: 0 0 24px; font: 500 clamp(38px, 3.7vw, 64px)/1.03 Georgia, serif;
         letter-spacing: -.045em; color: inherit;
@@ -71,16 +80,23 @@
         border-top: 1px solid rgba(223,237,210,.25); font-size: clamp(13px, 1vw, 14px);
         line-height: 1.45; color: #edf2e6;
     }
-    .registration-guide .icon { flex: none; width: 19px; height: 19px; color: #c1d9aa; }
+    .registration-guide .icon { flex: none; width: 17px; height: 17px; color: #c1d9aa; stroke-width: 1.5; }
+    /* Login: wide, soft warm off-white glow on its own decorative layer (never on the logo itself). */
+    .scene-logo { width: clamp(257px, 33vw, 515px); }
     .scene-logo::before {
-        content: ""; position: absolute; inset: -12%; border-radius: 50%;
-        background: #e3ecd6; box-shadow: 0 0 0 8px #cadcb416, 0 0 0 10px #d9e7c52b;
-        opacity: 0; transition: opacity 240ms ease;
+        content: ""; position: absolute; inset: -55% -70%; pointer-events: none;
+        background: radial-gradient(ellipse closest-side at center,
+            rgba(250, 249, 246, 0.85) 0%, rgba(250, 249, 246, 0.60) 25%,
+            rgba(250, 249, 246, 0.30) 45%, rgba(250, 249, 246, 0.10) 65%,
+            rgba(250, 249, 246, 0) 80%);
+        opacity: 1; transition: opacity 120ms ease;
     }
+    .is-wide .scene-caption { width: 615px; font-size: 31px; }
     .scene-logo img { position: relative; }
-    .is-wide .scene-logo::before { opacity: 1; }
+    .is-wide .scene-logo::before, [data-auth-scene][data-travel-to="register"] .scene-logo::before { opacity: 0; }
+    [data-auth-scene][data-travel-to="login"] .scene-logo::before { opacity: 1; }
     .is-wide .scene-logo, [data-auth-scene][data-travel-to="register"] .scene-logo {
-        transform: translate(-50%, -50%) translate(calc(var(--guide-left) + var(--guide-width) / 2 - 50vw), -218px) scale(.62);
+        transform: translate(-50%, -50%) translate(calc(var(--guide-left) + var(--guide-width) / 2 - 50vw), -218px) scale(.434);
     }
     [data-auth-scene].is-wide .auth-disclaimer {
         color: #233b31; background: #eff4e7ec; border-radius: 8px; padding: 8px 14px;
@@ -126,3 +142,10 @@
     [data-auth-scene].is-wide .form-section + .form-section { margin-top: 10px; }
     [data-auth-scene].is-wide .form-grid { row-gap: 5px; }
 }
+
+/* Green logo on login, white logo on registration (swapped with display only, no new animation). */
+.scene-logo .scene-logo-white { display: none; }
+[data-auth-scene][data-travel-to="register"] .scene-logo .scene-logo-green,
+[data-auth-scene].is-wide:not([data-travel-to="login"]) .scene-logo .scene-logo-green { display: none; }
+[data-auth-scene][data-travel-to="register"] .scene-logo .scene-logo-white,
+[data-auth-scene].is-wide:not([data-travel-to="login"]) .scene-logo .scene-logo-white { display: block; }
