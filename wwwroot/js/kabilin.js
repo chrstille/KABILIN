@@ -72,14 +72,14 @@
     });
 
     // ---- Password visibility ----
-    document.querySelectorAll("[data-password-toggle]").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-            var input = btn.parentElement.querySelector("input");
-            var show = input.type === "password";
-            input.type = show ? "text" : "password";
-            btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
-            btn.setAttribute("aria-pressed", show ? "true" : "false");
-        });
+    document.addEventListener("click", function (event) {
+        var btn = event.target.closest("[data-password-toggle]");
+        if (!btn) return;
+        var input = btn.parentElement.querySelector("input");
+        var show = input.type === "password";
+        input.type = show ? "text" : "password";
+        btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+        btn.setAttribute("aria-pressed", show ? "true" : "false");
     });
 
     // ---- Upload hints (client side; the server validates again) ----

@@ -4,10 +4,6 @@
     Layout = "_AuthLayout";
 }
 
-<div class="auth-emblem" aria-hidden="true">
-    <img src="~/images/kabilin-logo-green.png" alt="" />
-</div>
-
 <div class="auth-card">
     <p class="auth-eyebrow">Welcome to KABILIN</p>
     <h1>Welcome back<span class="dot">.</span></h1>
@@ -46,7 +42,7 @@
     </form>
 
     <p class="auth-footer">
-        New to KABILIN? <a asp-controller="Account" asp-action="Register">Create an account</a>
+        New to KABILIN? <a data-auth-switch asp-controller="Account" asp-action="Register">Create an account</a>
     </p>
 </div>
 

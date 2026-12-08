@@ -1,3 +1,7 @@
+@{
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    var unified = action is "Login" or "Register" && ViewContext.RouteData.Values["controller"]?.ToString() == "Account";
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,12 +10,25 @@
     <title>@ViewData["Title"] - KABILIN</title>
     <link rel="icon" type="image/png" href="~/images/kabilin-logo.png" />
     <link rel="stylesheet" href="~/css/kabilin.css" asp-append-version="true" />
+    @if (unified)
+    {
+        <link rel="stylesheet" href="~/css/auth-scene.css" asp-append-version="true" />
+    }
 </head>
 <body class="auth-body">
-    <main class="auth-page @(ViewData["Wide"] is true ? "is-wide" : "")">
-        <div class="auth-bg" aria-hidden="true"></div>
+    <main data-auth-scene="@(unified ? "" : null)" class="auth-page @(ViewData["Wide"] is true ? "is-wide" : "")">
+        <div class="auth-bg" aria-hidden="true">
+            @if (unified) { <span class="register-wash"></span> }
+        </div>
+        @if (unified)
+        {
+            <div class="scene-logo">
+                <img src="~/images/kabilin-logo-green.png" alt="" />
+                <p class="scene-caption">Centralized document processing and bereavement services</p>
+            </div>
+        }
         <div class="auth-shell @(ViewData["Wide"] is true ? "wide" : "")">
-            @if (ViewData["Wide"] is true)
+            @if (!unified && ViewData["Wide"] is true)
             {
                 <header class="auth-brand auth-brand-center">
                     <img src="~/images/kabilin-logo.png" alt="KABILIN" />
@@ -30,9 +47,9 @@
             <div class="auth-main">
                 @RenderBody()
             </div>
-            @if (ViewData["Wide"] is true)
+            @if (unified || ViewData["Wide"] is true)
             {
-                <p class="auth-disclaimer">
+                <p class="auth-disclaimer" hidden="@(ViewData["Wide"] is not true)">
                     KABILIN is a working prototype. Government and insurance processing are simulated and
                     the platform is not connected to any agency or insurer.
                 </p>
@@ -42,5 +59,9 @@
     <partial name="_Toasts" />
     <script src="~/js/kabilin.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
+    @if (unified)
+    {
+        <script src="~/js/auth-scene.js" asp-append-version="true"></script>
+    }
 </body>
 </html>

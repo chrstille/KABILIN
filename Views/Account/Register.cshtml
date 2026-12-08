@@ -5,6 +5,15 @@
     Layout = "_AuthLayout";
 }
 
+<aside class="registration-guide" aria-labelledby="guide-heading">
+    <h2 id="guide-heading">A place for your<br />family’s records.</h2>
+    <ol>
+        <li>@Html.Icon("folder")<span><strong>Add a family record</strong>Save the details needed for your requests.</span></li>
+        <li>@Html.Icon("file-text")<span><strong>Request a document</strong>Choose a death certificate, burial permit, or insurance claim.</span></li>
+        <li>@Html.Icon("bell")<span><strong>Follow its progress</strong>See status changes and updates in your account.</span></li>
+    </ol>
+</aside>
+
 <div class="auth-card">
     <h1>Create your account</h1>
     <p class="lead">Register as a family representative to manage records and document requests in one place.</p>
@@ -41,7 +50,7 @@
                     <input asp-for="Address" class="input" autocomplete="street-address" />
                     <span asp-validation-for="Address" class="field-error"></span>
                 </div>
-                <div class="field">
+                <div class="field full">
                     <label asp-for="City" class="label">City or municipality <span class="req">*</span></label>
                     <input asp-for="City" class="input" autocomplete="address-level2" />
                     <span asp-validation-for="City" class="field-error"></span>
@@ -60,10 +69,10 @@
                 <div class="field">
                     <label asp-for="Password" class="label">Password <span class="req">*</span></label>
                     <div class="password-wrap">
-                        <input asp-for="Password" class="input" type="password" autocomplete="new-password" />
+                        <input asp-for="Password" aria-describedby="register-password-hint" class="input" type="password" autocomplete="new-password" />
                         <button type="button" class="password-toggle" data-password-toggle aria-label="Show password" aria-pressed="false">@Html.Icon("eye")</button>
                     </div>
-                    <span class="hint">At least 8 characters.</span>
+                    <span class="hint" id="register-password-hint">At least 8 characters.</span>
                     <span asp-validation-for="Password" class="field-error"></span>
                 </div>
                 <div class="field">
@@ -76,7 +85,7 @@
 
         <div class="form-actions">
             <button type="submit" class="btn btn-primary">Create account</button>
-            <a class="btn btn-ghost" asp-controller="Account" asp-action="Login">I already have an account</a>
+            <a data-auth-switch class="btn btn-ghost" asp-controller="Account" asp-action="Login">I already have an account</a>
         </div>
     </form>
 </div>
