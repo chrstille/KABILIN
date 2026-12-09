@@ -149,3 +149,53 @@
 [data-auth-scene].is-wide:not([data-travel-to="login"]) .scene-logo .scene-logo-green { display: none; }
 [data-auth-scene][data-travel-to="register"] .scene-logo .scene-logo-white,
 [data-auth-scene].is-wide:not([data-travel-to="login"]) .scene-logo .scene-logo-white { display: block; }
+
+/* ---------- Registration card: low-opacity frosted glass (scoped to the registration state only) ---------- */
+[data-auth-scene].is-wide .auth-card {
+    /* A faint forest-green tint keeps text readable where the backdrop gets light; the gradient and silhouettes still show through. */
+    background: linear-gradient(rgba(14, 40, 28, .24), rgba(14, 40, 28, .24)), rgba(255, 255, 255, .08);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, .28); border-radius: 26px; box-shadow: none;
+    color: #FAF9F6;
+}
+[data-auth-scene].is-wide .auth-card h1 {
+    font: 500 clamp(30px, 2.6vw, 38px)/1.1 Georgia, serif; letter-spacing: -.02em; text-align: left; color: #FAF9F6; margin-bottom: 8px;
+}
+[data-auth-scene].is-wide .auth-card h1 .reg-accent { color: #C9E4B6; }
+[data-auth-scene].is-wide .auth-card .lead { color: rgba(250, 249, 246, .84); }
+[data-auth-scene].is-wide .auth-card .form-section > h3 { color: #FAF9F6; }
+[data-auth-scene].is-wide .auth-card .support, [data-auth-scene].is-wide .auth-card .hint { color: rgba(250, 249, 246, .74); }
+[data-auth-scene].is-wide .auth-card .label { color: #FAF9F6; }
+[data-auth-scene].is-wide .auth-card .label .opt { color: rgba(250, 249, 246, .7); }
+[data-auth-scene].is-wide .auth-card .req { color: #F0605A; }
+
+[data-auth-scene].is-wide .auth-card .input {
+    background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .30); border-radius: 10px;
+    color: #FAF9F6; box-shadow: none; caret-color: #FAF9F6;
+}
+[data-auth-scene].is-wide .auth-card .input::placeholder { color: rgba(250, 249, 246, .58); }
+[data-auth-scene].is-wide .auth-card .input:hover { background: rgba(255, 255, 255, .09); border-color: rgba(255, 255, 255, .42); }
+[data-auth-scene].is-wide .auth-card .input:focus { background: rgba(255, 255, 255, .09); border-color: rgba(205, 232, 190, .8); box-shadow: none; }
+[data-auth-scene].is-wide .auth-card .input.input-validation-error { border-color: #F28B82; }
+[data-auth-scene].is-wide .auth-card .input:-webkit-autofill,
+[data-auth-scene].is-wide .auth-card .input:-webkit-autofill:hover,
+[data-auth-scene].is-wide .auth-card .input:-webkit-autofill:focus {
+    -webkit-text-fill-color: #FAF9F6; caret-color: #FAF9F6; border-color: rgba(255, 255, 255, .30);
+    -webkit-box-shadow: 0 0 0 1000px #3b5d4b inset; transition: background-color 9999s ease-out 0s;
+}
+[data-auth-scene].is-wide .auth-card .field-error { color: #FFB4AB; }
+[data-auth-scene].is-wide .auth-card .alert-error { background: rgba(155, 59, 52, .28); border-color: rgba(240, 169, 160, .55); color: #FFE3DF; }
+[data-auth-scene].is-wide .auth-card .password-toggle { color: rgba(250, 249, 246, .8); }
+[data-auth-scene].is-wide .auth-card .password-toggle:hover { color: #fff; background: rgba(255, 255, 255, .1); }
+
+[data-auth-scene].is-wide .auth-card .form-actions { border-top-color: rgba(255, 255, 255, .2); align-items: center; }
+[data-auth-scene].is-wide .auth-card .btn-primary { background: #CDE8BE; color: #1F3A2D; font-weight: 600; border-radius: 12px; box-shadow: none; }
+[data-auth-scene].is-wide .auth-card .btn-primary:hover { background: #D8EEC9; color: #1F3A2D; box-shadow: none; }
+[data-auth-scene].is-wide .auth-card .btn-primary:active { background: #BFD8AF; }
+[data-auth-scene].is-wide .auth-card .btn-ghost {
+    color: #DDEFD0; text-decoration: underline; text-decoration-color: rgba(221, 239, 208, .5); text-underline-offset: 4px;
+}
+[data-auth-scene].is-wide .auth-card .btn-ghost:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+[data-auth-scene].is-wide .auth-card :focus-visible { outline-color: #CDE8BE; }
+@media (max-width: 680px) { [data-auth-scene].is-wide .auth-card { border-radius: 22px; } }
+@media (prefers-reduced-transparency: reduce) { [data-auth-scene].is-wide .auth-card { background: rgba(24, 56, 41, .92); -webkit-backdrop-filter: none; backdrop-filter: none; } }
