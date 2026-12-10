@@ -98,3 +98,95 @@
         });
     });
 })();
+
+/* Document preview: opens uploaded files in a centred modal instead of a new tab.
+   The file is requested with the visitor's own session (same endpoints and authorisation as before). */
+(function () {
+    var dlg = document.getElementById("filePreview");
+    if (!dlg || typeof dlg.showModal !== "function") return;
+    var titleEl = dlg.querySelector("[data-fp-title]");
+    var body = dlg.querySelector("[data-fp-body]");
+    var download = dlg.querySelector("[data-fp-download]");
+    var objectUrl = null, controller = null, token = 0;
+
+    function cleanup() {
+        token++;
+        if (controller) { controller.abort(); controller = null; }
+        if (objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = null; }
+        body.textContent = "";
+        download.hidden = true;
+        download.removeAttribute("href");
+        document.documentElement.style.overflow = "";
+    }
+    function state(heading, text) {
+        body.textContent = "";
+        var box = document.createElement("div");
+        box.className = "fp-state";
+        var s = document.createElement("strong");
+        s.textContent = heading;
+        box.appendChild(s);
+        box.appendChild(document.createTextNode(text));
+        body.appendChild(box);
+    }
+    function problem(status, redirected) {
+        if (redirected || status === 401 || status === 403) return ["You cannot view this file", "Your session may have expired, or you do not have access to this document."];
+        if (status === 404) return ["File not found", "This file is missing or was removed."];
+        return ["The file could not be loaded", "Please close this window and try again."];
+    }
+
+    async function open(url, name) {
+        cleanup();
+        var mine = token;
+        titleEl.textContent = name || "Document";
+        state("Loading\u2026", "");
+        dlg.showModal();
+        document.documentElement.style.overflow = "hidden";
+        controller = new AbortController();
+        try {
+            var res = await fetch(url, { credentials: "same-origin", signal: controller.signal });
+            if (mine !== token) return;
+            var type = (res.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+            if (!res.ok || res.redirected || type.indexOf("text/html") === 0) {
+                var p = problem(res.status, res.redirected || type.indexOf("text/html") === 0);
+                return state(p[0], p[1]);
+            }
+            var isImage = type === "image/jpeg" || type === "image/png";
+            var isPdf = type === "application/pdf";
+            if (!isImage && !isPdf) return state("Preview not available", "This file type cannot be previewed.");
+
+            var blob = await res.blob();
+            if (mine !== token) return;
+            objectUrl = URL.createObjectURL(blob);
+            body.textContent = "";
+            if (isImage) {
+                var img = document.createElement("img");
+                img.alt = name || "Uploaded document";
+                img.onerror = function () { state("The image could not be displayed", "The file may be damaged."); };
+                img.src = objectUrl;
+                body.appendChild(img);
+            } else {
+                var frame = document.createElement("iframe");
+                frame.title = name || "Uploaded document";
+                frame.src = objectUrl;
+                body.appendChild(frame);
+            }
+            download.href = objectUrl;
+            download.setAttribute("download", name || "document");
+            download.hidden = false;
+        } catch (err) {
+            if (err && err.name === "AbortError") return;
+            state("The file could not be loaded", "Please check your connection and try again.");
+        }
+    }
+
+    document.addEventListener("click", function (e) {
+        var link = e.target.closest && e.target.closest("a[data-file-preview]");
+        if (!link) return;
+        e.preventDefault();
+        open(link.getAttribute("href"), link.getAttribute("data-file-name"));
+    });
+    dlg.querySelector("[data-fp-close]").addEventListener("click", function () { dlg.close(); });
+    // A click on the dimmed backdrop lands on the <dialog> itself; clicks on the content never do.
+    dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener("close", cleanup); // also runs for the Escape key
+})();

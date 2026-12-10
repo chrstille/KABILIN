@@ -368,7 +368,7 @@ namespace KABILIN.Services
         {
             var doc = await _db.UploadedDocuments
                 .Include(d => d.Requirement)
-                .Include(d => d.Request)
+                .Include(d => d.Request).ThenInclude(r => r!.Type)
                 .FirstOrDefaultAsync(d => d.DocumentID == documentId);
             if (doc == null || doc.Request == null) return WorkflowResult.Fail("Document not found.");
             if (!doc.IsCurrent) return WorkflowResult.Fail("This file was replaced by a newer upload.");
@@ -381,7 +381,25 @@ namespace KABILIN.Services
 
             var now = DateTime.UtcNow;
             var name = doc.Requirement?.Name ?? "Document";
-            doc.VerificationStatus = verified ? VerificationStates.Verified : VerificationStates.Incomplete;
+            var newStatus = verified ? VerificationStates.Verified : VerificationStates.Incomplete;
+
+            // Saving a document without changing its verification status must not notify the family again
+            // and must not add another verification record. A changed remark is still kept.
+            if (doc.VerificationStatus == newStatus)
+            {
+                var newRemarks = string.IsNullOrWhiteSpace(remarks) ? null : remarks;
+                if (newRemarks != null && newRemarks != doc.VerificationRemarks)
+                {
+                    doc.VerificationRemarks = newRemarks;
+                    doc.Request.LastUpdatedAt = now;
+                    _log.Add(adminId, "Document remarks updated",
+                        $"Remarks on \"{name}\" updated: {newRemarks}", "Document", doc.DocumentID, doc.RequestID);
+                    await _db.SaveChangesAsync();
+                }
+                return WorkflowResult.Success();
+            }
+
+            doc.VerificationStatus = newStatus;
             doc.VerificationRemarks = string.IsNullOrWhiteSpace(remarks) ? null : remarks;
             doc.VerifiedByUserID = adminId;
             doc.VerifiedAt = now;
@@ -403,10 +421,26 @@ namespace KABILIN.Services
                 (doc.VerificationRemarks != null ? $" Remarks: {doc.VerificationRemarks}" : ""),
                 "Document", doc.DocumentID, doc.RequestID);
 
-            if (!verified)
+            // One notification per document decision. It is queued on the same DbContext as the verification
+            // update, so both are written by the single SaveChangesAsync below (or neither is).
+            var typeName = doc.Request.Type?.TypeName ?? "document";
+            var when = Ph.DateTimeText(now);
+            if (verified)
             {
-                _notify.Add(doc.Request.UserID, "Document needs correction",
-                    $"Request {doc.Request.ReferenceNumber}: \"{name}\" needs to be corrected. {doc.VerificationRemarks}",
+                _notify.Add(doc.Request.UserID, "Document Verified",
+                    $"Your submitted {name} for your {typeName} request ({doc.Request.ReferenceNumber}) has been successfully verified.\n" +
+                    $"Status: Verified" +
+                    (doc.VerificationRemarks != null ? $"\nAdmin remarks: {doc.VerificationRemarks}" : "") +
+                    $"\nVerified on {when}.",
+                    doc.RequestID);
+            }
+            else
+            {
+                _notify.Add(doc.Request.UserID, "Document Requires Correction",
+                    $"Your submitted {name} for your {typeName} request ({doc.Request.ReferenceNumber}) requires correction.\n" +
+                    $"Status: Needs correction\n" +
+                    $"Admin remarks: {doc.VerificationRemarks}\n" +
+                    $"Updated on {when}.",
                     doc.RequestID);
             }
 

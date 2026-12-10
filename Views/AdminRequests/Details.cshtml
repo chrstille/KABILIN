@@ -38,7 +38,7 @@
                         @if (d != null)
                         {
                             <div class="req-file">@Html.Icon("paperclip", "icon-sm")
-                                <a asp-action="File" asp-route-id="@d.DocumentID" target="_blank" rel="noopener">@d.OriginalFileName</a>
+                                <a asp-action="File" asp-route-id="@d.DocumentID" data-file-preview data-file-name="@d.OriginalFileName">@d.OriginalFileName</a>
                                 <span class="muted">@Ph.FileSize(d.FileSize) &middot; uploaded @Ph.DateTimeText(d.UploadedAt)</span></div>
                             @if (!string.IsNullOrWhiteSpace(d.VerificationRemarks)) { <div class="support req-note">Remarks: @d.VerificationRemarks</div> }
                             @if (row.Previous.Count > 0) { <div class="small muted req-note">@row.Previous.Count earlier version@(row.Previous.Count == 1 ? "" : "s") replaced by the family.</div> }

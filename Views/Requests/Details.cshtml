@@ -71,7 +71,7 @@
                     {
                         <div class="req-file">
                             @Html.Icon("paperclip", "icon-sm")
-                            <a asp-action="File" asp-route-id="@d.DocumentID" target="_blank" rel="noopener">@d.OriginalFileName</a>
+                            <a asp-action="File" asp-route-id="@d.DocumentID" data-file-preview data-file-name="@d.OriginalFileName">@d.OriginalFileName</a>
                             <span class="muted">@Ph.FileSize(d.FileSize) &middot; uploaded @Ph.Date(d.UploadedAt)</span>
                         </div>
                         @if (d.VerificationStatus == VerificationStates.Incomplete && !string.IsNullOrWhiteSpace(d.VerificationRemarks))

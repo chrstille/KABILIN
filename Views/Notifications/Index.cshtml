@@ -35,10 +35,10 @@
             <li class="list-item @(n.IsRead ? "" : "unread")">
                 <span style="width:8px;margin-top:7px">@if (!n.IsRead) { <span class="dot-unread" title="Unread" style="display:block"></span> }</span>
                 <div class="grow">
-                    <div class="list-title">@n.Title</div>
-                    <div>@n.Message</div>
+                    <div class="list-title">@if (n.RequestID.HasValue) { <a asp-action="Open" asp-route-id="@n.NotificationID">@n.Title</a> } else { @n.Title }</div>
+                    <div style="white-space:pre-line">@n.Message</div>
                     <div class="small muted mt-8">@Ph.DateTimeText(n.CreatedAt)</div>
-                    @if (n.RequestID.HasValue) { <a class="support" asp-controller="Requests" asp-action="Details" asp-route-id="@n.RequestID">View request</a> }
+                    @if (n.RequestID.HasValue) { <a class="support" asp-action="Open" asp-route-id="@n.NotificationID">View request</a> }
                 </div>
                 @if (!n.IsRead)
                 {

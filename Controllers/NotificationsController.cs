@@ -31,6 +31,18 @@ namespace KABILIN.Controllers
             });
         }
 
+        // Opens a notification: marks it read and goes straight to the request it is about.
+        [HttpGet]
+        public async Task<IActionResult> Open(int id)
+        {
+            var n = await _db.Notifications.FirstOrDefaultAsync(x => x.NotificationID == id && x.UserID == UserId);
+            if (n == null) return NotFound();
+            if (!n.IsRead) { n.IsRead = true; await _db.SaveChangesAsync(); }
+            return n.RequestID.HasValue
+                ? RedirectToAction("Details", "Requests", new { id = n.RequestID })
+                : RedirectToAction(nameof(Index));
+        }
+
         [HttpPost]
         public async Task<IActionResult> MarkRead(int id, string? filter)
         {
