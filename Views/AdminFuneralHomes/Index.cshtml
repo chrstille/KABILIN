@@ -25,7 +25,7 @@
         @foreach (var h in Model)
         {
             <tr>
-                <td class="cell-main" data-label="Name"><a class="cell-title" asp-action="Details" asp-route-id="@h.FuneralID">@h.FuneralName</a><div class="cell-sub">@h.Location</div></td>
+                <td class="cell-main" data-label="Name"><div class="person"><span class="avatar square" aria-hidden="true">@Html.Icon("building-2")</span><div><a class="cell-title" asp-action="Details" asp-route-id="@h.FuneralID">@h.FuneralName</a><div class="cell-sub">@h.Location</div></div></div></td>
                 <td data-label="Contact">@h.ContactNum</td>
                 <td data-label="Map">@if (h.HasCoordinates) { <span class="badge badge-approved">Located</span> } else { <span class="badge badge-incomplete-requirements">No coordinates</span> }</td>
                 <td data-label="Listing">@if (h.IsActive) { <span class="badge badge-approved">Active</span> } else { <span class="badge badge-muted">Archived</span> }</td>

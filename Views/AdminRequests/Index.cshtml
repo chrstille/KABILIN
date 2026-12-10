@@ -7,6 +7,15 @@
     var filtered = !string.IsNullOrEmpty(f.Q) || f.Status.HasValue || f.Type.HasValue || f.From.HasValue || f.To.HasValue || f.Overdue;
 }
 <div class="page-header"><div><h1>Document Requests</h1><p>Review submitted requirements, update statuses and manage timelines.</p></div></div>
+<nav class="tabs" aria-label="Filter by status">
+    <a class="tab @(!f.Status.HasValue && !f.Overdue ? "active" : "")" asp-action="Index" asp-route-q="@f.Q" asp-route-type="@f.Type" asp-route-from="@f.From?.ToString("yyyy-MM-dd")" asp-route-to="@f.To?.ToString("yyyy-MM-dd")">All</a>
+    @foreach (var id in StatusIds.DisplayOrder)
+    {
+        var s = statuses.First(x => x.StatusID == id);
+        <a class="tab @(f.Status == s.StatusID && !f.Overdue ? "active" : "")" asp-action="Index" asp-route-status="@s.StatusID" asp-route-q="@f.Q" asp-route-type="@f.Type" asp-route-from="@f.From?.ToString("yyyy-MM-dd")" asp-route-to="@f.To?.ToString("yyyy-MM-dd")">@s.StatusName</a>
+    }
+    <a class="tab @(f.Overdue ? "active" : "")" asp-action="Index" asp-route-overdue="true" asp-route-q="@f.Q" asp-route-type="@f.Type" asp-route-from="@f.From?.ToString("yyyy-MM-dd")" asp-route-to="@f.To?.ToString("yyyy-MM-dd")">Overdue</a>
+</nav>
 <div class="card">
     <form method="get" class="toolbar">
         <div class="field grow"><label class="label" for="q">Search</label><div class="search-input">@Html.Icon("search")<input id="q" name="q" value="@f.Q" class="input" placeholder="Reference, family or deceased name" /></div></div>

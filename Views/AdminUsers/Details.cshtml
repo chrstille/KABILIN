@@ -5,7 +5,10 @@
 }
 <div class="breadcrumb"><a asp-action="Index">Users</a> @Html.Icon("chevron-right", "icon-sm") <span>@u.FullName</span></div>
 <div class="page-header">
-    <div><h1>@u.FullName</h1><p>@(u.IsActive ? "Active account" : "Deactivated account") &middot; joined @Ph.Date(u.CreatedAt)</p></div>
+    <div class="page-id">
+        <span class="avatar avatar-lg" aria-hidden="true">@UiHelpers.Initials(u.FullName)</span>
+        <div><h1>@u.FullName</h1><p>@(u.IsActive ? "Active account" : "Deactivated account") &middot; joined @Ph.Date(u.CreatedAt)</p></div>
+    </div>
     <div class="actions">
         <a class="btn btn-secondary" asp-controller="AdminNotifications" asp-action="Send" asp-route-userId="@u.UserID">@Html.Icon("send") Send notification</a>
         @if (u.Role == AppRoles.Family)

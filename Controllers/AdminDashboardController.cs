@@ -17,12 +17,12 @@ namespace KABILIN.Controllers
 
         private static readonly Dictionary<int, string> StatusColors = new()
         {
-            [StatusIds.Submitted] = "#96A797",
-            [StatusIds.UnderReview] = "#6F8FA6",
+            [StatusIds.Submitted] = "#9DBA8C",
+            [StatusIds.UnderReview] = "#6C93A8",
             [StatusIds.Incomplete] = "#D1A441",
-            [StatusIds.Processing] = "#3F5F78",
-            [StatusIds.Approved] = "#7DAA8E",
-            [StatusIds.Completed] = "#3B6255",
+            [StatusIds.Processing] = "#37647A",
+            [StatusIds.Approved] = "#5E9C79",
+            [StatusIds.Completed] = "#1F4D3A",
             [StatusIds.Rejected] = "#B5544B"
         };
 

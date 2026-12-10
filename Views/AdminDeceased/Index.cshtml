@@ -19,7 +19,7 @@
         <div class="table-wrap"><table class="table responsive"><thead><tr><th>Name</th><th>Date of death</th><th>Place</th><th>Family representative</th><th>Requests</th></tr></thead><tbody>
         @foreach (var d in Model.Items)
         {
-            <tr><td class="cell-main" data-label="Name"><a class="cell-title" asp-action="Details" asp-route-id="@d.DeceasedID">@d.FullName</a></td>
+            <tr><td class="cell-main" data-label="Name"><div class="person"><span class="avatar" aria-hidden="true">@UiHelpers.Initials(d.FullName)</span><div><a class="cell-title" asp-action="Details" asp-route-id="@d.DeceasedID">@d.FullName</a></div></div></td>
             <td data-label="Died" class="nowrap">@Ph.Date(d.DateOfDeath)</td><td data-label="Place">@(d.PlaceOfDeath ?? "-")</td>
             <td data-label="Family"><a asp-controller="AdminUsers" asp-action="Details" asp-route-id="@d.UserID">@d.FamilyName</a></td><td data-label="Requests">@d.RequestCount</td></tr>
         }</tbody></table></div>

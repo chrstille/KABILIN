@@ -20,7 +20,7 @@
         <div class="table-wrap"><table class="table responsive"><thead><tr><th>Recipient</th><th>Notification</th><th>Request</th><th>Sent</th><th>State</th></tr></thead><tbody>
         @foreach (var n in Model.Items)
         {
-            <tr><td class="cell-main" data-label="Recipient"><span class="cell-title">@n.RecipientName</span></td>
+            <tr><td class="cell-main" data-label="Recipient"><div class="person"><span class="avatar" aria-hidden="true">@UiHelpers.Initials(n.RecipientName)</span><div class="cell-title">@n.RecipientName</div></div></td>
             <td data-label="Notification"><div class="cell-title">@n.Title</div><div class="cell-sub" style="max-width:46ch">@n.Message</div></td>
             <td data-label="Request">@if (n.RequestID.HasValue) { <a asp-controller="AdminRequests" asp-action="Details" asp-route-id="@n.RequestID">@n.Reference</a> } else { <span class="muted">-</span> }</td>
             <td data-label="Sent" class="nowrap">@Ph.DateTimeText(n.CreatedAt)</td>

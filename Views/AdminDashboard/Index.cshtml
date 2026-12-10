@@ -1,14 +1,32 @@
+@using System.Security.Claims
 @model AdminDashboardViewModel
 @{
     ViewData["Title"] = "Admin Dashboard";
     ViewData["Nav"] = "dashboard";
     var totalStatus = Model.StatusDistribution.Sum(s => s.Count);
     var maxCat = Math.Max(1, Model.CategoryDistribution.Max(c => (int?)c.Count) ?? 1);
+    var firstName = (User.FindFirstValue(ClaimTypes.Name) ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "Admin";
+    var stages = new (int Status, int Count, string Label, string Color)[]
+    {
+        (StatusIds.Submitted, Model.Pending, "Pending", "#9DBA8C"),
+        (StatusIds.UnderReview, Model.UnderReview, "Under review", "#6C93A8"),
+        (StatusIds.Incomplete, Model.Incomplete, "Incomplete", "#D1A441"),
+        (StatusIds.Processing, Model.Processing, "Processing", "#37647A"),
+        (StatusIds.Completed, Model.Completed, "Completed", "#1F4D3A"),
+        (StatusIds.Rejected, Model.Rejected, "Rejected", "#B5544B")
+    };
 }
-<div class="page-header">
-    <div><h1>Admin Dashboard</h1><p>An overview of families, requests and funeral homes across KABILIN.</p></div>
-    <div class="actions"><a class="btn btn-primary" asp-controller="AdminRequests" asp-action="Index">@Html.Icon("file-text") Manage requests</a></div>
-</div>
+<section class="hero">
+    <div>
+        <p class="hero-date">@Ph.Date(Ph.Today)</p>
+        <h1>Welcome back, @firstName</h1>
+        <p>An overview of families, requests and funeral homes across KABILIN.</p>
+    </div>
+    <div class="actions">
+        <a class="btn btn-primary" asp-controller="AdminRequests" asp-action="Index">@Html.Icon("file-text") Manage requests</a>
+        <a class="btn btn-secondary" asp-controller="AdminNotifications" asp-action="Send">@Html.Icon("send") Send notification</a>
+    </div>
+</section>
 
 @if (Model.Overdue > 0)
 {
@@ -17,19 +35,35 @@
 }
 
 <div class="grid grid-4 mb-16">
-    <a class="card stat" asp-controller="AdminUsers" asp-action="Index"><span class="stat-icon">@Html.Icon("users")</span><span><div class="stat-value">@Model.FamilyRepresentatives</div><div class="stat-label">Family representatives</div></span></a>
-    <a class="card stat" asp-controller="AdminDeceased" asp-action="Index"><span class="stat-icon">@Html.Icon("book-user")</span><span><div class="stat-value">@Model.DeceasedRecords</div><div class="stat-label">Deceased records</div></span></a>
-    <a class="card stat" asp-controller="AdminRequests" asp-action="Index"><span class="stat-icon">@Html.Icon("files")</span><span><div class="stat-value">@Model.TotalRequests</div><div class="stat-label">Document requests</div></span></a>
-    <a class="card stat" asp-controller="AdminFuneralHomes" asp-action="Index"><span class="stat-icon">@Html.Icon("building-2")</span><span><div class="stat-value">@Model.FuneralHomes</div><div class="stat-label">Funeral homes</div></span></a>
+    <a class="card kpi" asp-controller="AdminUsers" asp-action="Index">
+        <span class="kpi-top">Family representatives<span class="stat-icon">@Html.Icon("users")</span></span>
+        <span class="kpi-value">@Model.FamilyRepresentatives</span>
+    </a>
+    <a class="card kpi" asp-controller="AdminDeceased" asp-action="Index">
+        <span class="kpi-top">Deceased records<span class="stat-icon">@Html.Icon("book-user")</span></span>
+        <span class="kpi-value">@Model.DeceasedRecords</span>
+    </a>
+    <a class="card kpi" asp-controller="AdminRequests" asp-action="Index">
+        <span class="kpi-top">Document requests<span class="stat-icon">@Html.Icon("files")</span></span>
+        <span class="kpi-value">@Model.TotalRequests</span>
+    </a>
+    <a class="card kpi" asp-controller="AdminFuneralHomes" asp-action="Index">
+        <span class="kpi-top">Funeral homes<span class="stat-icon">@Html.Icon("building-2")</span></span>
+        <span class="kpi-value">@Model.FuneralHomes</span>
+    </a>
 </div>
 
-<div class="grid grid-6 mb-16">
-    <a class="card stat" asp-controller="AdminRequests" asp-action="Index" asp-route-status="1"><span><div class="stat-value">@Model.Pending</div><div class="stat-label">Pending</div></span></a>
-    <a class="card stat" asp-controller="AdminRequests" asp-action="Index" asp-route-status="4"><span><div class="stat-value">@Model.UnderReview</div><div class="stat-label">Under review</div></span></a>
-    <a class="card stat" asp-controller="AdminRequests" asp-action="Index" asp-route-status="5"><span><div class="stat-value">@Model.Incomplete</div><div class="stat-label">Incomplete</div></span></a>
-    <a class="card stat" asp-controller="AdminRequests" asp-action="Index" asp-route-status="2"><span><div class="stat-value">@Model.Processing</div><div class="stat-label">Processing</div></span></a>
-    <a class="card stat" asp-controller="AdminRequests" asp-action="Index" asp-route-status="3"><span><div class="stat-value">@Model.Completed</div><div class="stat-label">Completed</div></span></a>
-    <a class="card stat" asp-controller="AdminRequests" asp-action="Index" asp-route-status="7"><span><div class="stat-value">@Model.Rejected</div><div class="stat-label">Rejected</div></span></a>
+<div class="card mb-16">
+    <div class="card-header"><h3>@Html.Icon("route") Request pipeline</h3><span class="support">Select a stage to see its requests</span></div>
+    <div class="pipeline">
+        @foreach (var stage in stages)
+        {
+            <a class="stage" asp-controller="AdminRequests" asp-action="Index" asp-route-status="@stage.Status">
+                <strong>@stage.Count</strong>
+                <span style="--dot:@stage.Color">@stage.Label</span>
+            </a>
+        }
+    </div>
 </div>
 
 <div class="grid grid-2 mb-16">
@@ -84,8 +118,9 @@
     </div>
 </div>
 
-<div class="card">
-    <div class="card-header"><h3>@Html.Icon("files") Recent requests</h3><a class="support" asp-controller="AdminRequests" asp-action="Index">View all</a></div>
+<div class="dash-split">
+    <div class="card">
+        <div class="card-header"><h3>@Html.Icon("files") Recent requests</h3><a class="support" asp-controller="AdminRequests" asp-action="Index">View all</a></div>
         @if (Model.RecentRequests.Count == 0)
         {
             <div class="empty"><span class="empty-icon">@Html.Icon("files", "icon-lg")</span><h3>No requests yet</h3><p>Requests submitted by families will appear here.</p></div>
@@ -110,3 +145,22 @@
             </div>
         }
     </div>
+    <div class="stack">
+        <div class="card">
+            <div class="card-header"><h3>@Html.Icon("circle-alert") Needs attention</h3></div>
+            <div>
+                <a class="action-row" asp-controller="AdminRequests" asp-action="Index" asp-route-status="@StatusIds.Submitted"><span class="grow">Awaiting review</span><strong>@Model.Pending</strong>@Html.Icon("chevron-right", "icon-sm")</a>
+                <a class="action-row" asp-controller="AdminRequests" asp-action="Index" asp-route-status="@StatusIds.Incomplete"><span class="grow">Waiting on family</span><strong>@Model.Incomplete</strong>@Html.Icon("chevron-right", "icon-sm")</a>
+                <a class="action-row" asp-controller="AdminRequests" asp-action="Index" asp-route-overdue="true"><span class="grow">Overdue</span><strong>@Model.Overdue</strong>@Html.Icon("chevron-right", "icon-sm")</a>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header"><h3>@Html.Icon("plus") Quick actions</h3></div>
+            <div>
+                <a class="action-row" asp-controller="AdminFuneralHomes" asp-action="Create">@Html.Icon("building-2")<span class="grow">Add funeral home</span>@Html.Icon("chevron-right", "icon-sm")</a>
+                <a class="action-row" asp-controller="AdminSettings" asp-action="Requirements">@Html.Icon("list-checks")<span class="grow">Document requirements</span>@Html.Icon("chevron-right", "icon-sm")</a>
+                <a class="action-row" asp-controller="AdminNotifications" asp-action="Index">@Html.Icon("bell")<span class="grow">Notification log</span>@Html.Icon("chevron-right", "icon-sm")</a>
+            </div>
+        </div>
+    </div>
+</div>

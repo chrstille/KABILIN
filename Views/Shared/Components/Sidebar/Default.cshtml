@@ -12,16 +12,23 @@
         </span>
     </a>
 
-    <div class="nav-caption">Menu</div>
+    @if (!Model.IsAdmin)
+    {
+        <div class="nav-caption">Menu</div>
+    }
     <nav class="nav">
         @if (Model.IsAdmin)
         {
+            <div class="nav-caption">Overview</div>
             <a class="@Cls("dashboard")" aria-current="@Cur("dashboard")" asp-controller="AdminDashboard" asp-action="Index">@Html.Icon("layout-dashboard") Dashboard</a>
+            <div class="nav-caption">Records</div>
             <a class="@Cls("users")" aria-current="@Cur("users")" asp-controller="AdminUsers" asp-action="Index">@Html.Icon("users") Users</a>
             <a class="@Cls("deceased")" aria-current="@Cur("deceased")" asp-controller="AdminDeceased" asp-action="Index">@Html.Icon("book-user") Deceased Records</a>
             <a class="@Cls("requests")" aria-current="@Cur("requests")" asp-controller="AdminRequests" asp-action="Index">@Html.Icon("file-text") Document Requests</a>
+            <div class="nav-caption">Services</div>
             <a class="@Cls("funeral")" aria-current="@Cur("funeral")" asp-controller="AdminFuneralHomes" asp-action="Index">@Html.Icon("building-2") Funeral Homes</a>
             <a class="@Cls("notifications")" aria-current="@Cur("notifications")" asp-controller="AdminNotifications" asp-action="Index">@Html.Icon("bell") Notifications</a>
+            <div class="nav-caption">System</div>
             <a class="@Cls("settings")" aria-current="@Cur("settings")" asp-controller="AdminSettings" asp-action="Index">@Html.Icon("settings") Settings</a>
         }
         else

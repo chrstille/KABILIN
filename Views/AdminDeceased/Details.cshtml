@@ -1,7 +1,12 @@
 @model AdminDeceasedDetailsViewModel
 @{ var d = Model.Record; ViewData["Title"] = d.FullName; ViewData["Nav"] = "deceased"; }
 <div class="breadcrumb"><a asp-action="Index">Deceased records</a> @Html.Icon("chevron-right", "icon-sm") <span>@d.FullName</span></div>
-<div class="page-header"><div><h1>@d.FullName</h1><p>Registered @Ph.Date(d.CreatedAt)</p></div></div>
+<div class="page-header">
+    <div class="page-id">
+        <span class="avatar avatar-lg" aria-hidden="true">@UiHelpers.Initials(d.FullName)</span>
+        <div><h1>@d.FullName</h1><p>Registered @Ph.Date(d.CreatedAt)</p></div>
+    </div>
+</div>
 <div class="split">
     <div class="card"><div class="card-header"><h3>@Html.Icon("files") Document requests</h3></div>
         @if (Model.Requests.Count == 0) { <div class="card-body"><p class="muted">No requests have been filed for this record.</p></div> }

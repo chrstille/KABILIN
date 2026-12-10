@@ -25,7 +25,7 @@
             @foreach (var u in Model.Items)
             {
                 <tr>
-                    <td class="cell-main" data-label="Name"><a class="cell-title" asp-action="Details" asp-route-id="@u.UserID">@u.FullName</a><div class="cell-sub">@u.EmailAddress</div></td>
+                    <td class="cell-main" data-label="Name"><div class="person"><span class="avatar" aria-hidden="true">@UiHelpers.Initials(u.FullName)</span><div><a class="cell-title" asp-action="Details" asp-route-id="@u.UserID">@u.FullName</a><div class="cell-sub">@u.EmailAddress</div></div></div></td>
                     <td data-label="Contact">@u.ContactNum</td>
                     <td data-label="City">@u.City</td>
                     <td data-label="Records">@u.DeceasedCount</td>

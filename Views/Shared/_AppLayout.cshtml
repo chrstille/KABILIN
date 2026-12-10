@@ -1,6 +1,7 @@
 @using System.Security.Claims
 @{
     var pageTitle = ViewData["Title"] as string ?? "KABILIN";
+    var isAdmin = User.IsInRole(AppRoles.Admin);
     var mustChange = User.HasClaim(KABILIN.Services.AuthHelper.PasswordChangeClaim, "1");
 }
 <!DOCTYPE html>
@@ -12,8 +13,12 @@
     <link rel="icon" type="image/png" href="~/images/kabilin-logo.png" />
     <link rel="stylesheet" href="~/css/kabilin.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
+    @if (isAdmin)
+    {
+        <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    }
 </head>
-<body>
+<body class="@(isAdmin ? "theme-admin" : null)">
     <div class="app">
         @await Component.InvokeAsync("Sidebar", new { active = ViewData["Nav"] as string })
 
